@@ -12,7 +12,7 @@
     $isOldOrder = !$order->created_at->isToday();
 @endphp
 <div wire:key="barista-order-{{ $order->id }}"
-     class="bg-white dark:bg-[#241C19] rounded-2xl md:rounded-3xl border-2 md:border-4 {{ $isOverdue ? 'border-rose-500 ring-4 ring-rose-500/25 shadow-lg' : ($order->status === 'in_delivery' ? 'border-blue-500 opacity-85' : ($isFutureMeeting ? 'border-[#D8C8BE] opacity-85' : ($order->status === 'preparing' ? 'border-[#9E6B55]' : 'border-amber-400'))) }} shadow-md flex flex-col justify-between overflow-hidden transition-colors">
+     class="cbvh-fade-slide bg-white dark:bg-[#241C19] rounded-2xl md:rounded-3xl border-2 md:border-4 {{ $isOverdue ? 'border-rose-500 ring-4 ring-rose-500/25 shadow-lg' : ($order->status === 'in_delivery' ? 'border-blue-500 opacity-85' : ($isFutureMeeting ? 'border-[#D8C8BE] opacity-85' : ($order->status === 'preparing' ? 'border-[#9E6B55]' : 'border-amber-400'))) }} shadow-md flex flex-col justify-between overflow-hidden transition-colors">
 
     <!-- Status Color Banner -->
     <div class="px-3.5 py-2 md:px-5 md:py-3 flex flex-wrap items-center justify-between gap-1.5 {{ $isOverdue ? 'bg-rose-600 text-white' : ($order->status === 'in_delivery' ? 'bg-blue-600 text-white' : ($order->status === 'preparing' ? 'bg-[#9E6B55] text-white' : 'bg-amber-400 text-[#2C211C]')) }}">
@@ -20,7 +20,7 @@
             @if($isOverdue)
                 🚨 {{ __('cbvh.banner_overdue') }} (+{{ $minutesLate }}m)
             @elseif($order->status === 'approved')
-                🔔 {{ __('cbvh.banner_new') }}
+                <span class="inline-flex items-center gap-1 animate-pulse">🔔 {{ __('cbvh.banner_new') }}</span>
             @elseif($order->status === 'preparing')
                 👨‍🍳 {{ __('cbvh.banner_making') }}
             @else
@@ -167,26 +167,38 @@
             </div>
         @elseif($order->status === 'approved')
             <button wire:click="acceptOrder({{ $order->id }})"
-                    class="w-full py-3 md:py-4 bg-[#9E6B55] hover:bg-[#835440] active:scale-[0.98] text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
-                👍 {{ __('cbvh.btn_start_making') }}
+                    wire:loading.attr="disabled"
+                    wire:target="acceptOrder({{ $order->id }})"
+                    class="w-full py-3 md:py-4 bg-[#9E6B55] hover:bg-[#835440] active:scale-[0.98] disabled:opacity-60 text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
+                <span wire:loading.remove wire:target="acceptOrder({{ $order->id }})">👍 {{ __('cbvh.btn_start_making') }}</span>
+                <span wire:loading wire:target="acceptOrder({{ $order->id }})">⏳ ...</span>
             </button>
         @elseif($order->status === 'preparing')
             @if($order->order_type === 'recurring')
                 <button wire:click="completeOrder({{ $order->id }})"
-                        class="w-full py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
-                    🏁 {{ __('cbvh.btn_delivered_complete') }}
+                        wire:loading.attr="disabled"
+                        wire:target="completeOrder({{ $order->id }})"
+                        class="w-full py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
+                    <span wire:loading.remove wire:target="completeOrder({{ $order->id }})">🏁 {{ __('cbvh.btn_delivered_complete') }}</span>
+                    <span wire:loading wire:target="completeOrder({{ $order->id }})">⏳ ...</span>
                 </button>
             @else
                 <button wire:click="markInDelivery({{ $order->id }})"
-                        class="w-full py-3 md:py-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
-                    ✅ {{ __('cbvh.btn_out_for_delivery') }}
+                        wire:loading.attr="disabled"
+                        wire:target="markInDelivery({{ $order->id }})"
+                        class="w-full py-3 md:py-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
+                    <span wire:loading.remove wire:target="markInDelivery({{ $order->id }})">✅ {{ __('cbvh.btn_out_for_delivery') }}</span>
+                    <span wire:loading wire:target="markInDelivery({{ $order->id }})">⏳ ...</span>
                 </button>
             @endif
         @elseif($order->status === 'in_delivery')
             @if($order->order_type === 'recurring')
                 <button wire:click="completeOrder({{ $order->id }})"
-                        class="w-full py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
-                    🏁 {{ __('cbvh.btn_delivered_complete') }}
+                        wire:loading.attr="disabled"
+                        wire:target="completeOrder({{ $order->id }})"
+                        class="w-full py-3 md:py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-black text-base md:text-lg rounded-xl md:rounded-2xl shadow-md transition cursor-pointer touch-manipulation">
+                    <span wire:loading.remove wire:target="completeOrder({{ $order->id }})">🏁 {{ __('cbvh.btn_delivered_complete') }}</span>
+                    <span wire:loading wire:target="completeOrder({{ $order->id }})">⏳ ...</span>
                 </button>
             @else
                 <div class="p-3 md:p-4 rounded-xl md:rounded-2xl bg-blue-50 border-2 border-blue-300 text-center text-sm md:text-base font-black text-blue-900">

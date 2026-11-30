@@ -425,7 +425,10 @@ new class extends Component
                 <img src="{{ asset('images/cbvh-mark.png') }}" alt="CBVH" class="w-9 h-9 md:w-11 md:h-11 rounded-xl object-cover border border-[#E8DDD6] shrink-0" />
                 <div class="min-w-0">
                     <h1 class="text-base md:text-xl font-black text-[#2C211C] dark:text-[#F5EDE7] leading-tight truncate">{{ __('cbvh.barista_title') }}</h1>
-                    <p class="text-xs md:text-sm font-bold text-emerald-700">{{ __('cbvh.barista_subtitle') }}</p>
+                    <p class="text-xs md:text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                        <span>{{ trim(str_replace('●', '', __('cbvh.barista_subtitle'))) }}</span>
+                    </p>
                 </div>
             </div>
 
@@ -544,18 +547,18 @@ new class extends Component
     <main class="max-w-7xl mx-auto w-full p-3 md:p-5 flex-1">
         <div x-show="soundOn && !audioUnlocked" x-cloak
              @click="unlockAudio(); playDingDong()"
-             class="mb-4 px-4 py-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-sm flex items-center justify-between gap-3 cursor-pointer shadow-xs hover:bg-amber-200 transition">
-            <span>🔇 Browser locked autoplay — tap anywhere once to enable Barista sound alerts</span>
-            <span class="px-3 py-1 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">🔊 Enable Sound</span>
+             class="mb-4 px-4 py-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-xs md:text-sm flex items-center justify-between gap-3 cursor-pointer shadow-xs hover:bg-amber-200 transition">
+            <span>🔇 {{ __('cbvh.tap_to_enable_sound') }}</span>
+            <span class="px-3 py-1 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0 animate-pulse">🔊 {{ __('cbvh.sound_on') }}</span>
         </div>
         @if($recentCancelledOrders->isNotEmpty())
             <div class="mb-5 space-y-3">
                 @foreach($recentCancelledOrders as $cOrder)
                     <div wire:key="barista-cancelled-alert-{{ $cOrder->id }}"
-                         class="bg-rose-600 text-white rounded-3xl p-4 md:p-5 border-4 border-rose-300 shadow-xl flex flex-wrap items-center justify-between gap-4">
+                         class="cbvh-fade-slide bg-rose-600 text-white rounded-3xl p-4 md:p-5 border-4 border-rose-300 shadow-xl flex flex-wrap items-center justify-between gap-4">
                         <div class="space-y-1">
                             <div class="text-lg md:text-xl font-black tracking-tight flex items-center gap-2">
-                                <span>❌</span>
+                                <span class="animate-pulse">❌</span>
                                 <span>{{ __('cbvh.barista_cancelled_banner', ['id' => $cOrder->id]) }}</span>
                             </div>
                             <div class="text-sm font-bold text-rose-100">
