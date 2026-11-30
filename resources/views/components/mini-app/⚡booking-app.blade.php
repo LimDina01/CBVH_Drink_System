@@ -789,7 +789,7 @@ new class extends Component
     <main class="flex-1 p-4 space-y-5">
 
         @if($activeTab === 'drinks')
-            <div wire:key="tma-tab-drinks" class="cbvh-slide-from-left space-y-4">
+            <div wire:key="tma-tab-drinks" x-init="window.scrollTo(0, 0)" class="cbvh-slide-from-left space-y-4">
 
                 @if($extendingOrderId)
                     <div wire:key="tma-extend-box" class="cbvh-fade-slide bg-[#F5EDE7] dark:bg-[#3A2C26] p-4 rounded-2xl border border-[#9E6B55] space-y-3">
@@ -1069,7 +1069,7 @@ new class extends Component
         @endif
 
         @if($activeTab === 'history')
-            <div wire:key="tma-tab-history" @if($activeOrderCount > 0) wire:poll.8s @endif class="cbvh-slide-from-right space-y-4">
+            <div wire:key="tma-tab-history" x-init="window.scrollTo(0, 0)" @if($activeOrderCount > 0) wire:poll.8s @endif class="cbvh-slide-from-right space-y-4">
                 <h2 class="text-base font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ __('cbvh.your_drink_orders') }}</h2>
 
                 <div class="space-y-3">
@@ -1194,7 +1194,6 @@ new class extends Component
     <!-- Bottom Navigation Bar -->
     <nav class="cbvh-safe-bottom-nav fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-white/95 dark:bg-[#241C19]/95 backdrop-blur-md border-t border-[#E8DDD6] dark:border-[#3D2F29] px-10 pt-2.5 flex items-center justify-around z-20 shadow-[0_-4px_20px_rgba(158,107,85,0.06)]">
         <button wire:click="$set('activeTab', 'drinks')"
-                @click="window.scrollTo(0, 0)"
                 class="flex flex-col items-center py-1 px-6 rounded-xl transition cursor-pointer {{ $activeTab === 'drinks' ? 'text-[#9E6B55] dark:text-[#E8CFC1] font-bold' : 'text-[#7C6A60]/70 hover:text-[#2C211C] dark:text-[#BBA79D]/60' }}">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8Zm4-4v2m4-2v2m4-2v2"/>
@@ -1203,7 +1202,6 @@ new class extends Component
         </button>
 
         <button wire:click="$set('activeTab', 'history')"
-                @click="window.scrollTo(0, 0)"
                 class="relative flex flex-col items-center py-1 px-6 rounded-xl transition cursor-pointer {{ $activeTab === 'history' ? 'text-[#9E6B55] dark:text-[#E8CFC1] font-bold' : 'text-[#7C6A60]/70 hover:text-[#2C211C] dark:text-[#BBA79D]/60' }}">
             @if($activeOrderCount > 0)
                 <span class="absolute -top-0.5 right-4 min-w-[18px] h-[18px] px-1 rounded-full bg-[#9E6B55] text-white text-[10px] font-bold flex items-center justify-center">
