@@ -261,9 +261,14 @@ new class extends Component
         init() {
             this.keepScreenAwake();
             this.preloadSounds();
-            document.addEventListener('visibilitychange', () => {
+            document.addEventListener('visibilitychange', async () => {
                 if (document.visibilityState === 'visible') {
                     this.keepScreenAwake();
+                    await this.ensureAudioCtx();
+                    if (!this.audioCtx || this.audioCtx.state !== 'running') {
+                        this.audioUnlocked = false;
+                    }
+                    try { this.$wire.$refresh(); } catch (e) {}
                 }
             });
         },
@@ -292,11 +297,13 @@ new class extends Component
                     if (Ctx) this.audioCtx = new Ctx();
                 }
                 if (!this.audioCtx) return null;
-                if (this.audioCtx.state === 'suspended') {
+                if (this.audioCtx.state === 'suspended' || this.audioCtx.state === 'interrupted') {
                     await this.audioCtx.resume();
                 }
                 if (this.audioCtx.state === 'running') {
                     this.audioUnlocked = true;
+                } else {
+                    this.audioUnlocked = false;
                 }
                 return this.audioCtx;
             } catch (e) {
