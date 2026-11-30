@@ -486,6 +486,14 @@ new class extends Component
                     @endif
                     <a href="/" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-bold hover:bg-[#FAF6F3] text-[#835440]">{{ __('cbvh.mini_app') }}</a>
                     <div class="border-t border-[#E8DDD6] my-1"></div>
+                    <div class="px-2 py-1 text-[10px] font-bold uppercase text-[#7C6A60]">🔊 {{ __('cbvh.test_sound') }}</div>
+                    <div class="grid grid-cols-2 gap-1 px-1 pb-1">
+                        <button type="button" @click="playOrderAlert('quick')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-[#FAF6F3] hover:bg-[#F5EDE7] text-[#835440] cursor-pointer text-left">⚡ Quick</button>
+                        <button type="button" @click="playOrderAlert('meeting')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-[#FAF6F3] hover:bg-[#F5EDE7] text-[#835440] cursor-pointer text-left">🗓️ Meeting</button>
+                        <button type="button" @click="playOrderAlert('cancelled_quick')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer text-left">❌ Quick</button>
+                        <button type="button" @click="playOrderAlert('cancelled_meeting')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer text-left">❌ Meeting</button>
+                    </div>
+                    <div class="border-t border-[#E8DDD6] my-1"></div>
                     <button type="button" @click="menuOpen = false; confirmLogout = true" class="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">
                         🚪 {{ __('cbvh.logout') }}
                     </button>
@@ -494,27 +502,14 @@ new class extends Component
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 md:gap-2 relative">
-            <!-- Sound Toggle & Voice Test Buttons -->
-            <div class="flex items-center space-x-1.5">
-                <button type="button" @click="soundOn = !soundOn; if(soundOn) playOrderAlert('quick')"
-                        class="px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-xl text-xs md:text-sm font-bold border transition cursor-pointer flex items-center space-x-1"
-                        :class="soundOn ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-100 border-slate-300 text-slate-600'"
-                        title="{{ __('cbvh.sound_on') }}">
-                    <span x-show="soundOn">🔊 {{ __('cbvh.sound_on') }}</span>
-                    <span x-show="!soundOn" x-cloak>🔇 {{ __('cbvh.muted') }}</span>
-                </button>
-
-                <button type="button" @click="playOrderAlert('quick')"
-                        class="hidden sm:inline-flex px-2.5 py-2 rounded-xl text-xs font-bold bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#523F36] text-[#835440] dark:text-[#E8CFC1] hover:bg-[#F5EDE7] cursor-pointer"
-                        title="{{ __('cbvh.test_quick_alert') }}">
-                    ⚡ {{ __('cbvh.filter_quick') }}
-                </button>
-                <button type="button" @click="playOrderAlert('meeting')"
-                        class="hidden sm:inline-flex px-2.5 py-2 rounded-xl text-xs font-bold bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#523F36] text-[#835440] dark:text-[#E8CFC1] hover:bg-[#F5EDE7] cursor-pointer"
-                        title="{{ __('cbvh.test_meeting_alert') }}">
-                    🗓️ {{ __('cbvh.filter_meeting') }}
-                </button>
-            </div>
+            <!-- Sound Toggle -->
+            <button type="button" @click="soundOn = !soundOn; if(soundOn) playDingDong()"
+                    class="px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-xl text-xs md:text-sm font-bold border transition cursor-pointer flex items-center space-x-1"
+                    :class="soundOn ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-slate-100 border-slate-300 text-slate-600'"
+                    title="{{ __('cbvh.sound_on') }}">
+                <span x-show="soundOn">🔊 {{ __('cbvh.sound_on') }}</span>
+                <span x-show="!soundOn" x-cloak>🔇 {{ __('cbvh.muted') }}</span>
+            </button>
 
             <div class="text-xs md:text-sm bg-[#F5EDE7] dark:bg-[#3A2C26] text-[#835440] dark:text-[#E8CFC1] px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-xl font-bold border border-[#E8DDD6]">
                 {{ __('cbvh.done_today', ['count' => $completedToday]) }}
@@ -539,7 +534,7 @@ new class extends Component
                     ⚙️
                 </button>
                 <div x-show="menuOpen" x-cloak
-                     class="absolute right-0 mt-2 w-52 bg-white dark:bg-[#241C19] border-2 border-[#E8DDD6] rounded-2xl shadow-xl p-2 space-y-1 z-30">
+                     class="absolute right-0 mt-2 w-56 bg-white dark:bg-[#241C19] border-2 border-[#E8DDD6] rounded-2xl shadow-xl p-2 space-y-1 z-30">
                     <div class="px-2 py-1 text-[11px] font-bold uppercase text-[#7C6A60]">{{ __('cbvh.settings_menu') }}</div>
                     <a href="{{ route('lang.switch', app()->getLocale() === 'km' ? 'en' : 'km') }}"
                        class="block w-full text-left px-3 py-2 rounded-xl text-sm font-bold hover:bg-[#FAF6F3] text-[#2C211C]">
@@ -549,6 +544,14 @@ new class extends Component
                         <a href="/admin" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-bold hover:bg-[#FAF6F3] text-[#835440]">{{ __('cbvh.admin') }}</a>
                     @endif
                     <a href="/" class="block w-full text-left px-3 py-2 rounded-xl text-sm font-bold hover:bg-[#FAF6F3] text-[#835440]">{{ __('cbvh.mini_app') }}</a>
+                    <div class="border-t border-[#E8DDD6] my-1"></div>
+                    <div class="px-2 py-1 text-[10px] font-bold uppercase text-[#7C6A60]">🔊 {{ __('cbvh.test_sound') }}</div>
+                    <div class="grid grid-cols-2 gap-1 px-1 pb-1">
+                        <button type="button" @click="playOrderAlert('quick')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-[#FAF6F3] hover:bg-[#F5EDE7] text-[#835440] cursor-pointer text-left">⚡ Quick</button>
+                        <button type="button" @click="playOrderAlert('meeting')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-[#FAF6F3] hover:bg-[#F5EDE7] text-[#835440] cursor-pointer text-left">🗓️ Meeting</button>
+                        <button type="button" @click="playOrderAlert('cancelled_quick')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer text-left">❌ Quick</button>
+                        <button type="button" @click="playOrderAlert('cancelled_meeting')" class="px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer text-left">❌ Meeting</button>
+                    </div>
                     <div class="border-t border-[#E8DDD6] my-1"></div>
                     <button type="button" @click="menuOpen = false; confirmLogout = true" class="w-full text-left px-3 py-2 rounded-xl text-sm font-bold text-rose-700 hover:bg-rose-50 cursor-pointer">
                         🚪 {{ __('cbvh.logout') }}
