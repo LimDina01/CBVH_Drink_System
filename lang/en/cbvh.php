@@ -122,6 +122,8 @@ return [
     'barista_cancelled_quick_msg' => 'Quick Drink order was cancelled',
     'barista_cancelled_meeting_msg' => 'Meeting Drink order was cancelled',
     'btn_got_it' => 'OK / Got It',
+    'more_cancelled_count' => '+:count more',
+    'btn_clear_all' => 'Clear All',
     'in_delivery_notice' => 'Drinks are on the way! Confirm receipt below (auto-completes after :minutes mins).',
     'btn_received_done' => 'Received / Done',
     'btn_order_more_spilled' => 'Order More / Spilled',

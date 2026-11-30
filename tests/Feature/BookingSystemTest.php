@@ -2315,20 +2315,23 @@ class BookingSystemTest extends TestCase
                 && str_contains($request['text'] ?? '', "ORDER CANCELLED (#{$meetingOrder->id})");
         });
 
-        // Barista Kitchen Display shows the red web alert banner and dismisses it cleanly (persisting across page refresh)
+        // Barista Kitchen Display uses a 1-slot compact alert bar (+1 more) and persists dismissal across refresh
+        $firstShown = DrinkOrder::where('status', 'cancelled')->orderByDesc('updated_at')->first();
+        $secondShown = DrinkOrder::where('status', 'cancelled')->where('id', '!=', $firstShown->id)->orderByDesc('updated_at')->first();
+
         Livewire::actingAs($barista)
             ->test('barista.kitchen-display')
-            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $meetingOrder->id]))
-            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $laterTodayQuickOrder->id]))
-            ->call('dismissCancelledAlert', $meetingOrder->id)
-            ->assertDontSee(__('cbvh.barista_cancelled_banner', ['id' => $meetingOrder->id]))
-            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $laterTodayQuickOrder->id]));
+            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $firstShown->id]))
+            ->assertSee(__('cbvh.more_cancelled_count', ['count' => 1]))
+            ->call('dismissCancelledAlert', $firstShown->id)
+            ->assertDontSee(__('cbvh.barista_cancelled_banner', ['id' => $firstShown->id]))
+            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $secondShown->id]));
 
         // Simulate browser refresh (fresh component mount)
         $baristaScreen = Livewire::actingAs($barista)
             ->test('barista.kitchen-display')
-            ->assertDontSee(__('cbvh.barista_cancelled_banner', ['id' => $meetingOrder->id]))
-            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $laterTodayQuickOrder->id]));
+            ->assertDontSee(__('cbvh.barista_cancelled_banner', ['id' => $firstShown->id]))
+            ->assertSee(__('cbvh.barista_cancelled_banner', ['id' => $secondShown->id]));
 
         // Simulate new order arriving & existing order cancelled during live poll
         $newOrder = DrinkOrder::create([

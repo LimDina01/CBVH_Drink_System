@@ -41,6 +41,18 @@ new class extends Component
         }
     }
 
+    public function dismissAllCancelledAlerts(): void
+    {
+        $ids = DrinkOrder::where('status', 'cancelled')
+            ->where('updated_at', '>=', now()->subMinutes(60))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $this->dismissedCancelledIds = array_values(array_unique(array_merge($this->dismissedCancelledIds, $ids)));
+        Cache::put($this->dismissedCacheKey(), $this->dismissedCancelledIds, now()->addHours(12));
+    }
+
     public function acceptOrder($orderId)
     {
         $order = DrinkOrder::find($orderId);
@@ -552,37 +564,49 @@ new class extends Component
             <span class="px-3 py-1 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0 animate-pulse">🔊 {{ __('cbvh.sound_on') }}</span>
         </div>
         @if($recentCancelledOrders->isNotEmpty())
-            <div class="mb-5 space-y-3">
-                @foreach($recentCancelledOrders as $cOrder)
-                    <div wire:key="barista-cancelled-alert-{{ $cOrder->id }}"
-                         class="cbvh-fade-slide bg-rose-600 text-white rounded-3xl p-4 md:p-5 border-4 border-rose-300 shadow-xl flex flex-wrap items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <div class="text-lg md:text-xl font-black tracking-tight flex items-center gap-2">
-                                <span class="animate-pulse">❌</span>
-                                <span>{{ __('cbvh.barista_cancelled_banner', ['id' => $cOrder->id]) }}</span>
-                            </div>
-                            <div class="text-sm font-bold text-rose-100">
-                                {{ $cOrder->order_type === 'meeting' ? '📅 ' . __('cbvh.barista_cancelled_meeting_msg') : '⚡ ' . __('cbvh.barista_cancelled_quick_msg') }}
-                                • {{ $cOrder->branch?->name ?? 'CBVH' }} — {{ $cOrder->room?->name ?? ($cOrder->location_detail ?: 'Office') }}
-                                @if($cOrder->delivery_time)
-                                    • 🕒 {{ $cOrder->delivery_time->format('h:i A') }}
-                                @endif
-                            </div>
-                            <div class="text-xs font-semibold text-rose-100 flex flex-wrap gap-2 pt-0.5">
-                                @foreach($cOrder->items as $it)
-                                    <span class="px-2 py-0.5 rounded-lg bg-rose-800/60">
-                                        {{ $it->quantity }}× {{ $it->drinkItem?->name ?? $it->drink_name_snapshot }}
-                                    </span>
-                                @endforeach
-                            </div>
-                        </div>
-                        <button type="button"
-                                wire:click="dismissCancelledAlert({{ $cOrder->id }})"
-                                class="px-5 py-3 rounded-2xl bg-white text-rose-700 hover:bg-rose-50 font-black text-base shadow-md cursor-pointer shrink-0 transition">
-                            👍 {{ __('cbvh.btn_got_it') }}
-                        </button>
+            @php
+                $cOrder = $recentCancelledOrders->first();
+                $extraCancelled = $recentCancelledOrders->count() - 1;
+            @endphp
+            <div wire:key="barista-cancelled-alert-{{ $cOrder->id }}"
+                 class="cbvh-fade-slide mb-3.5 bg-rose-600 text-white rounded-2xl px-3.5 py-2.5 md:px-4 md:py-3 border-2 border-rose-300 shadow-lg flex flex-wrap items-center justify-between gap-2.5">
+                <div class="space-y-0.5 min-w-0 flex-1">
+                    <div class="text-sm md:text-base font-black tracking-tight flex flex-wrap items-center gap-1.5">
+                        <span class="animate-pulse">❌</span>
+                        <span>{{ __('cbvh.barista_cancelled_banner', ['id' => $cOrder->id]) }}</span>
+                        @if($extraCancelled > 0)
+                            <span class="px-2 py-0.5 rounded-full bg-rose-900/70 text-rose-100 text-[11px] font-black">
+                                {{ __('cbvh.more_cancelled_count', ['count' => $extraCancelled]) }}
+                            </span>
+                        @endif
                     </div>
-                @endforeach
+                    <div class="text-xs font-bold text-rose-100 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span>{{ $cOrder->order_type === 'meeting' ? '📅 ' . __('cbvh.barista_cancelled_meeting_msg') : '⚡ ' . __('cbvh.barista_cancelled_quick_msg') }}</span>
+                        <span>• {{ $cOrder->branch?->name ?? 'CBVH' }} — {{ $cOrder->room?->name ?? ($cOrder->location_detail ?: 'Office') }}</span>
+                        @if($cOrder->delivery_time)
+                            <span>• 🕒 {{ $cOrder->delivery_time->format('h:i A') }}</span>
+                        @endif
+                        @foreach($cOrder->items as $it)
+                            <span class="px-1.5 py-0.5 rounded-md bg-rose-800/70 text-[11px] font-bold">
+                                {{ $it->quantity }}× {{ $it->drinkItem?->name ?? $it->drink_name_snapshot }}
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    @if($extraCancelled > 0)
+                        <button type="button"
+                                wire:click="dismissAllCancelledAlerts"
+                                class="px-2.5 py-2 rounded-xl bg-rose-800/80 hover:bg-rose-900 text-rose-100 font-bold text-xs cursor-pointer transition">
+                            {{ __('cbvh.btn_clear_all') }}
+                        </button>
+                    @endif
+                    <button type="button"
+                            wire:click="dismissCancelledAlert({{ $cOrder->id }})"
+                            class="px-3.5 py-2 rounded-xl bg-white text-rose-700 hover:bg-rose-50 font-black text-xs md:text-sm shadow-sm cursor-pointer transition">
+                        👍 {{ __('cbvh.btn_got_it') }}
+                    </button>
+                </div>
             </div>
         @endif
 

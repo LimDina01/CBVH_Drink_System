@@ -122,6 +122,8 @@ return [
     'barista_cancelled_quick_msg' => 'ការកម្ម៉ង់ត្រូវបានបោះបង់',
     'barista_cancelled_meeting_msg' => 'ការកម្ម៉ង់សំរាប់កិច្ចប្រជុំត្រូវបានបោះបង់',
     'btn_got_it' => 'យល់ព្រម / ទទួលជ្រាប',
+    'more_cancelled_count' => '+:count ទៀត',
+    'btn_clear_all' => 'សម្អាតទាំងអស់',
     'in_delivery_notice' => 'ភេសជ្ជៈកំពុងដឹកជញ្ជូន! សូមចុចបញ្ជាក់ពេលទទួលបាន (បញ្ចប់ស្វ័យប្រវត្តិក្នុង :minutes នាទី)។',
     'btn_received_done' => 'បានទទួល / រួចរាល់',
     'btn_order_more_spilled' => 'កម្ម៉ង់ថែម / កំពប់',
