@@ -182,6 +182,7 @@ new class extends Component
 
             $todayHistoryOrders = $historyQuery
                 ->orderByDesc('updated_at')
+                ->orderByDesc('id')
                 ->limit(80)
                 ->get();
         }
@@ -637,7 +638,7 @@ new class extends Component
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white dark:bg-[#241C19] rounded-2xl border-2 border-[#E8DDD6] dark:border-[#3D2F29] divide-y divide-[#FAF6F3] dark:divide-[#3D2F29] overflow-hidden shadow-2xs">
                     @forelse($todayHistoryOrders as $hOrder)
                         @php
                             $isCancelled = in_array($hOrder->status, ['cancelled', 'rejected_by_barista'], true);
@@ -649,40 +650,47 @@ new class extends Component
                             };
                         @endphp
                         <div wire:key="barista-history-card-{{ $hOrder->id }}"
-                             class="bg-white dark:bg-[#241C19] rounded-2xl border-2 p-4 space-y-2.5 {{ $isCancelled ? 'border-rose-300 bg-rose-50/40 dark:bg-rose-950/20' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }}">
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-base font-black text-[#2C211C] dark:text-[#F5EDE7]">#{{ $hOrder->id }}</span>
-                                        <span class="text-xs font-bold text-[#835440]">{{ $typeIcon }}</span>
-                                    </div>
-                                    <div class="text-xs font-semibold text-[#7C6A60]">
-                                        {{ $hOrder->branch?->name ?? 'CBVH' }} — {{ $hOrder->room?->name ?? ($hOrder->location_detail ?: 'Office') }}
-                                        • 👤 {{ $hOrder->user?->name ?? 'Staff' }}
-                                    </div>
+                             class="px-3.5 py-3 md:px-5 md:py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4 {{ $isCancelled ? 'bg-rose-50/45 dark:bg-rose-950/15' : '' }}">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0">
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-sm md:text-base font-black text-[#2C211C] dark:text-[#F5EDE7]">#{{ $hOrder->id }}</span>
+                                    @if($loop->first)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-[#9E6B55] text-white">
+                                            ✨ {{ __('cbvh.latest_badge') }}
+                                        </span>
+                                    @endif
+                                    <span class="text-xs font-bold text-[#835440]">{{ $typeIcon }}</span>
                                 </div>
-                                <span class="px-3 py-1 rounded-full text-xs font-black uppercase shrink-0 {{ $isCancelled ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800' }}">
-                                    {{ $isCancelled ? '❌ ' . __('cbvh.status_cancelled') : '✅ ' . __('cbvh.status_completed') }}
-                                </span>
+                                <div class="text-xs font-semibold text-[#7C6A60] truncate">
+                                    {{ $hOrder->branch?->name ?? 'CBVH' }} — {{ $hOrder->room?->name ?? ($hOrder->location_detail ?: 'Office') }}
+                                    • 👤 {{ $hOrder->user?->name ?? 'Staff' }}
+                                </div>
                             </div>
 
-                            <div class="flex flex-wrap gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5 md:flex-1 md:justify-start">
                                 @foreach($hOrder->items as $it)
-                                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#FAF6F3] dark:bg-[#1E1715] border border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7]">
+                                    <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-[#FAF6F3] dark:bg-[#1E1715] border border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7]">
                                         {{ $it->quantity }}× {{ \App\Support\CbvhLocale::drink($it->drinkItem?->name ?? $it->drink_name_snapshot) }}
                                     </span>
                                 @endforeach
                             </div>
 
-                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#7C6A60] pt-1 border-t border-[#FAF6F3] dark:border-[#3D2F29]">
-                                <span>🕒 {{ ($hOrder->completed_at ?? $hOrder->updated_at ?? $hOrder->created_at)?->format('h:i A') }}</span>
-                                @if($isCancelled && $hOrder->approver_rejection_reason)
-                                    <span class="text-rose-700 font-bold">{{ $hOrder->approver_rejection_reason }}</span>
-                                @endif
+                            <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+                                <div class="text-left md:text-right">
+                                    <div class="text-[11px] font-semibold text-[#7C6A60]">
+                                        🕒 {{ ($hOrder->completed_at ?? $hOrder->updated_at ?? $hOrder->created_at)?->format('h:i A') }}
+                                    </div>
+                                    @if($isCancelled && $hOrder->approver_rejection_reason)
+                                        <div class="text-[11px] text-rose-700 font-bold">{{ $hOrder->approver_rejection_reason }}</div>
+                                    @endif
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-black uppercase shrink-0 {{ $isCancelled ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800' }}">
+                                    {{ $isCancelled ? '❌ ' . __('cbvh.status_cancelled') : '✅ ' . __('cbvh.status_completed') }}
+                                </span>
                             </div>
                         </div>
                     @empty
-                        <div class="md:col-span-2 py-12 text-center bg-white dark:bg-[#241C19] rounded-3xl border-2 border-dashed border-[#E8DDD6]">
+                        <div class="py-12 text-center">
                             <div class="text-3xl mb-2">📜</div>
                             <div class="text-base font-bold text-[#7C6A60]">{{ __('cbvh.barista_history_empty') }}</div>
                         </div>
