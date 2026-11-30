@@ -789,7 +789,7 @@ new class extends Component
     <main class="flex-1 p-4 space-y-5">
 
         @if($activeTab === 'drinks')
-            <div wire:key="tma-tab-drinks" class="cbvh-fade-slide space-y-4">
+            <div wire:key="tma-tab-drinks" class="cbvh-slide-from-left space-y-4">
 
                 @if($extendingOrderId)
                     <div wire:key="tma-extend-box" class="cbvh-fade-slide bg-[#F5EDE7] dark:bg-[#3A2C26] p-4 rounded-2xl border border-[#9E6B55] space-y-3">
@@ -1069,7 +1069,7 @@ new class extends Component
         @endif
 
         @if($activeTab === 'history')
-            <div wire:key="tma-tab-history" @if($activeOrderCount > 0) wire:poll.8s @endif class="cbvh-fade-slide space-y-4">
+            <div wire:key="tma-tab-history" @if($activeOrderCount > 0) wire:poll.8s @endif class="cbvh-slide-from-right space-y-4">
                 <h2 class="text-base font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ __('cbvh.your_drink_orders') }}</h2>
 
                 <div class="space-y-3">
