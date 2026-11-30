@@ -2571,7 +2571,13 @@ new class extends Component
                                 </button>
                             </div>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button"
+                                        wire:click="toggleAllowSundaySchedule"
+                                        class="px-3 py-1 rounded-full border text-xs font-bold transition cursor-pointer flex items-center gap-1 {{ $allowSundaySchedule ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-[#FAF6F3] dark:bg-[#1A1412] border-[#E8DDD6] dark:border-[#3D2F29] text-[#7C6A60] hover:border-[#9E6B55]' }}">
+                                    <span>{{ $allowSundaySchedule ? '🔓' : '🔒' }}</span>
+                                    <span>{{ __('cbvh.allow_sundays') }}: {{ $allowSundaySchedule ? 'ON' : 'OFF' }}</span>
+                                </button>
                                 <span class="px-3 py-1 rounded-full bg-[#FAF6F3] dark:bg-[#1A1412] border border-[#E8DDD6] dark:border-[#3D2F29] text-xs font-bold text-[#835440] dark:text-[#E8CFC1]">
                                     🗓️ {{ $activeDaysThisMonth }} Days Scheduled
                                 </span>
@@ -2597,12 +2603,6 @@ new class extends Component
                                     @click.prevent="askConfirm('{{ addslashes(__('cbvh.confirm_copy_previous_month')) }}', () => $wire.copyScheduleFromPreviousMonth())"
                                     class="px-3 py-1.5 rounded-xl bg-[#FAF6F3] dark:bg-[#1A1412] border border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7] hover:bg-[#9E6B55] hover:text-white hover:border-[#9E6B55] text-xs font-bold transition cursor-pointer flex items-center gap-1 shadow-2xs">
                                 📋 {{ __('cbvh.copy_previous_month') }}
-                            </button>
-                            <button type="button"
-                                    wire:click="toggleAllowSundaySchedule"
-                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs {{ $allowSundaySchedule ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-[#FAF6F3] dark:bg-[#1A1412] border-[#E8DDD6] dark:border-[#3D2F29] text-[#7C6A60] hover:border-[#9E6B55]' }}">
-                                <span>{{ $allowSundaySchedule ? '🔓' : '🔒' }}</span>
-                                <span>{{ __('cbvh.allow_sundays') }}: {{ $allowSundaySchedule ? 'ON' : 'OFF' }}</span>
                             </button>
                             <button type="button"
                                     @click.prevent="askConfirm('{{ addslashes(__('cbvh.confirm_clear_month')) }}', () => $wire.clearScheduleCurrentMonth())"
