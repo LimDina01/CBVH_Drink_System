@@ -113,6 +113,7 @@ return [
     'status_auto_completed' => 'បញ្ចប់ស្វ័យប្រវត្តិ',
     'status_rejected' => 'បានបដិសេធ',
     'status_cancelled' => 'បានបោះបង់',
+    'latest_badge' => 'ថ្មីបំផុត',
     'btn_cancel_order' => 'បោះបង់ការកម្ម៉ង់',
     'confirm_cancel_meeting' => 'តើអ្នកពិតជាចង់បោះបង់ការកម្ម៉ង់ភេសជ្ជៈនេះមែនទេ? អ្នកឆុងកាហ្វេនឹងទទួលបានការជូនដំណឹង។',
     'order_cancelled_success' => 'ការកម្ម៉ង់លេខ #:id ត្រូវបានបោះបង់ ហើយអ្នកឆុងកាហ្វេត្រូវបានជូនដំណឹង។',

@@ -113,6 +113,7 @@ return [
     'status_auto_completed' => 'Auto-Done',
     'status_rejected' => 'Cancelled',
     'status_cancelled' => 'Cancelled',
+    'latest_badge' => 'Latest',
     'btn_cancel_order' => 'Cancel Order',
     'confirm_cancel_meeting' => 'Cancel this drink order? The Barista will be alerted.',
     'order_cancelled_success' => 'Order #:id has been cancelled and Barista was notified.',

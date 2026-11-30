@@ -55,6 +55,7 @@ new class extends Component
     // Toast / Feedback message
     public $flashMessage = null;
     public $flashType = 'success';
+    public ?int $justSubmittedOrderId = null;
 
     public function mount()
     {
@@ -623,6 +624,7 @@ new class extends Component
 
         $this->flashMessage = "#{$order->id} — " . __('cbvh.status_approved');
         $this->flashType = 'success';
+        $this->justSubmittedOrderId = (int) $order->id;
         $this->activeTab = 'history';
         $this->dispatch('scroll-to-top');
     }
@@ -1084,12 +1086,25 @@ new class extends Component
                                 {{ __('cbvh.past_orders_section') }}
                             </div>
                         @endif
-                        <div class="bg-white dark:bg-[#241C19] p-4 rounded-2xl border {{ $isActiveStatus ? 'border-[#9E6B55]/45' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }} shadow-2xs space-y-2.5">
+                        @php
+                            $isJustSubmitted = $justSubmittedOrderId === (int) $order->id;
+                            $isLatestActive = $idx === 0 && $isActiveStatus;
+                        @endphp
+                        <div wire:key="my-order-card-{{ $order->id }}"
+                             x-data="{ highlight: {{ $isJustSubmitted ? 'true' : 'false' }} }"
+                             x-init="if (highlight) { setTimeout(() => highlight = false, 2000); }"
+                             :class="highlight ? 'scale-[1.025] ring-2 ring-[#9E6B55]/65 shadow-lg border-[#9E6B55]' : ''"
+                             class="bg-white dark:bg-[#241C19] p-4 rounded-2xl border {{ $isActiveStatus ? 'border-[#9E6B55]/45' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }} shadow-2xs space-y-2.5 transition-all duration-500 ease-out">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center space-x-1.5 min-w-0">
                                     <span class="font-bold text-xs text-[#2C211C] dark:text-[#F5EDE7] truncate">
                                         #{{ $order->id }} • {{ \App\Support\CbvhLocale::room($order->room?->name) }}
                                     </span>
+                                    @if($isLatestActive)
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase shrink-0 bg-[#9E6B55] text-white">
+                                            ✨ {{ __('cbvh.latest_badge') }}
+                                        </span>
+                                    @endif
                                     <span class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase shrink-0
                                         {{ $order->order_type === 'instant' ? 'bg-amber-100 text-amber-800' : ($order->order_type === 'extend' ? 'bg-purple-100 text-purple-800' : 'bg-[#FAF6F3] text-[#7C6A60] border border-[#E8DDD6]') }}">
                                         {{ $order->order_type === 'extend' ? 'EXTEND #' . $order->parent_order_id : $order->order_type }}
