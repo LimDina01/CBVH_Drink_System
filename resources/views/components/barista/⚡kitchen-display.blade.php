@@ -522,7 +522,7 @@ new class extends Component
                 @else
                     <span>📜 {{ __('cbvh.barista_history_btn') }}</span>
                     @if($cancelledTodayCount > 0)
-                        <span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] md:text-[11px] font-black">{{ $cancelledTodayCount }} ❌</span>
+                        <span class="px-1.5 py-0.5 rounded-full bg-[#F5EDE7] dark:bg-[#3A2C26] text-[#835440] dark:text-[#E8CFC1] border border-[#E8DDD6] dark:border-[#523F36] text-[10px] md:text-[11px] font-bold">{{ $cancelledTodayCount }}</span>
                     @endif
                 @endif
             </button>
