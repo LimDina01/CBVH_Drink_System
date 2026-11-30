@@ -12,6 +12,7 @@ new class extends Component
     public $viewFilter = 'all'; // 'all', 'instant', 'meeting'
     public bool $showHistory = false;
     public string $historyFilter = 'all'; // 'all', 'cancelled', 'completed'
+    public int $historyLimit = 15;
     public $flashMessage = null;
     public int $lastKnownOrderId = 0;
     public array $dismissedCancelledIds = [];
@@ -39,6 +40,16 @@ new class extends Component
             $this->dismissedCancelledIds[] = $orderId;
             Cache::put($this->dismissedCacheKey(), $this->dismissedCancelledIds, now()->addHours(12));
         }
+    }
+
+    public function loadMoreHistory(): void
+    {
+        $this->historyLimit += 15;
+    }
+
+    public function updatedHistoryFilter(): void
+    {
+        $this->historyLimit = 15;
     }
 
     public function dismissAllCancelledAlerts(): void
@@ -164,6 +175,7 @@ new class extends Component
             ->count();
 
         $todayHistoryOrders = collect();
+        $hasMoreHistory = false;
         if ($this->showHistory) {
             $historyQuery = DrinkOrder::with(['user', 'branch', 'room', 'items.drinkItem'])
                 ->where(function ($q) {
@@ -180,11 +192,14 @@ new class extends Component
                 $historyQuery->where('status', 'completed');
             }
 
-            $todayHistoryOrders = $historyQuery
+            $fetchedHistory = $historyQuery
                 ->orderByDesc('updated_at')
                 ->orderByDesc('id')
-                ->limit(80)
+                ->limit($this->historyLimit + 1)
                 ->get();
+
+            $hasMoreHistory = $fetchedHistory->count() > $this->historyLimit;
+            $todayHistoryOrders = $fetchedHistory->take($this->historyLimit);
         }
 
         $recentCancelledOrders = DrinkOrder::where('status', 'cancelled')
@@ -213,6 +228,7 @@ new class extends Component
             'meetingOrders' => $meetingOrders,
             'recentCancelledOrders' => $recentCancelledOrders,
             'todayHistoryOrders' => $todayHistoryOrders,
+            'hasMoreHistory' => $hasMoreHistory,
             'cancelledTodayCount' => $cancelledTodayCount,
             'newCount' => $newCount,
             'preparingCount' => $orders->where('status', 'preparing')->count(),
@@ -696,6 +712,13 @@ new class extends Component
                         </div>
                     @endforelse
                 </div>
+
+                @if($hasMoreHistory)
+                    <button type="button" wire:click="loadMoreHistory"
+                            class="w-full py-2.5 bg-white dark:bg-[#241C19] hover:bg-[#F5EDE7] border-2 border-[#E8DDD6] dark:border-[#3D2F29] text-[#835440] dark:text-[#E8CFC1] font-bold text-xs md:text-sm rounded-xl transition cursor-pointer">
+                        {{ __('cbvh.show_more_orders') }}
+                    </button>
+                @endif
             </section>
         @else
         <!-- Queue View Switcher (Phone-friendly 1-row tabs) -->
