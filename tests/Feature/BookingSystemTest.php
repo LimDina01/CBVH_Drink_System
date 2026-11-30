@@ -1864,7 +1864,11 @@ class BookingSystemTest extends TestCase
             'created_by' => $admin->id,
         ]);
 
-        $testDate = sprintf('%04d-%02d-15', now()->year, now()->month);
+        $dateObj = now()->copy()->day(15);
+        if ($dateObj->dayOfWeek === 0) {
+            $dateObj->addDay();
+        }
+        $testDate = $dateObj->toDateString();
 
         $component = Livewire::actingAs($admin)
             ->test('admin.⚡approval-portal');
@@ -2423,5 +2427,51 @@ class BookingSystemTest extends TestCase
             ->set('historyFilter', 'completed')
             ->assertSee("barista-history-card-{$completed->id}")
             ->assertDontSee("barista-history-card-{$cancelled->id}");
+    }
+
+    public function test_admin_can_toggle_allow_sundays_to_schedule_sunday_deliveries(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $hq = Branch::where('is_hq', true)->first();
+
+        $schedule = RecurringSchedule::create([
+            'title' => 'Sunday Toggle Schedule',
+            'branch_id' => $hq->id,
+            'delivery_time' => '08:30',
+            'is_active' => true,
+            'created_by' => $admin->id,
+        ]);
+
+        // Find the first Sunday of the current month
+        $firstSunday = today()->copy()->startOfMonth();
+        while ($firstSunday->dayOfWeek !== 0) {
+            $firstSunday->addDay();
+        }
+        $sundayStr = $firstSunday->toDateString();
+
+        $component = Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->set('activeSection', 'recurring')
+            ->assertSet('allowSundaySchedule', false)
+            ->call('toggleScheduleDate', $sundayStr)
+            ->call('saveScheduleCalendarDates');
+
+        // Default OFF: Sunday must not be scheduled
+        $this->assertDatabaseMissing('recurring_schedule_dates', [
+            'recurring_schedule_id' => $schedule->id,
+            'delivery_date' => $sundayStr,
+        ]);
+
+        // Toggle Allow Sundays ON -> now Sunday can be staged and saved
+        $component->call('toggleAllowSundaySchedule')
+            ->assertSet('allowSundaySchedule', true)
+            ->call('toggleScheduleDate', $sundayStr)
+            ->call('saveScheduleCalendarDates');
+
+        $this->assertDatabaseHas('recurring_schedule_dates', [
+            'recurring_schedule_id' => $schedule->id,
+            'delivery_date' => $sundayStr,
+            'status' => 'scheduled',
+        ]);
     }
 }

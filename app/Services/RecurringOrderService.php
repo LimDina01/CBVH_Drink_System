@@ -179,7 +179,7 @@ class RecurringOrderService
      * Copy schedule pattern from previous month.
      * Takes each active day-of-month or day-of-week that was scheduled last month.
      */
-    public function copyPreviousMonth(RecurringSchedule $schedule, int $targetYear, int $targetMonth): int
+    public function copyPreviousMonth(RecurringSchedule $schedule, int $targetYear, int $targetMonth, bool $allowSunday = false): int
     {
         $targetStart = Carbon::createFromDate($targetYear, $targetMonth, 1);
         $prevMonth = $targetStart->copy()->subMonth();
@@ -203,8 +203,8 @@ class RecurringOrderService
         foreach ($prevDates as $dayNum) {
             if ($dayNum <= $targetDaysInMonth) {
                 $targetDate = Carbon::createFromDate($targetYear, $targetMonth, $dayNum);
-                // Never schedule on Sunday
-                if ($targetDate->dayOfWeek !== 0) {
+                // Skip Sunday unless explicitly allowed
+                if ($allowSunday || $targetDate->dayOfWeek !== 0) {
                     $tDateStr = $targetDate->toDateString();
                     $existing = RecurringScheduleDate::where('recurring_schedule_id', $schedule->id)
                         ->whereDate('delivery_date', $tDateStr)

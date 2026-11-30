@@ -293,6 +293,7 @@ return [
     'prefill_mon_sat' => 'បំពេញ ច័ន្ទ – សៅរ៍',
     'copy_previous_month' => 'ចម្លងពីខែមុន',
     'clear_month' => 'សម្អាតខែនេះ',
+    'allow_sundays' => 'អនុញ្ញាតថ្ងៃអាទិត្យ',
     'delivery_time' => 'ម៉ោងដឹកជញ្ជូន',
     'location_detail' => 'ទីតាំងលម្អិត / ជាន់',
     'daily_drinks_package' => 'កញ្ចប់ភេសជ្ជៈប្រចាំថ្ងៃ',

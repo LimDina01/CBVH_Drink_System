@@ -211,6 +211,7 @@ return [
     'prefill_mon_sat' => 'Prefill Mon – Sat',
     'copy_previous_month' => 'Copy Previous Month',
     'clear_month' => 'Clear Month',
+    'allow_sundays' => 'Allow Sundays',
     'delivery_time' => 'Delivery Time',
     'location_detail' => 'Location Detail / Floor',
     'daily_drinks_package' => 'Daily Drinks Package',

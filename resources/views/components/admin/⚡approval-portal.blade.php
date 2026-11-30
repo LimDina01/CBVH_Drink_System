@@ -97,6 +97,7 @@ new class extends Component
     public array $scheduleItems = [];
     public array $stagedScheduleDates = [];
     public bool $calendarDirty = false;
+    public bool $allowSundaySchedule = false;
 
     // --- Settings ---
     public $enforceWorkingHours = true;
@@ -112,6 +113,7 @@ new class extends Component
         }
         $this->setPeriod('this_month');
         $this->enforceWorkingHours = (bool) Cache::get('enforce_working_hours', true);
+        $this->allowSundaySchedule = (bool) Cache::get('recurring_allow_sunday', false);
         $this->newBranchId = Branch::first()?->id;
         $this->lastKnownOrderId = (int) (DrinkOrder::max('id') ?? 0);
         $this->loadDefaultRecurringSchedule();
@@ -1085,8 +1087,18 @@ new class extends Component
         $this->calendarDirty = false;
     }
 
+    public function toggleAllowSundaySchedule(): void
+    {
+        $this->allowSundaySchedule = ! $this->allowSundaySchedule;
+        Cache::forever('recurring_allow_sunday', $this->allowSundaySchedule);
+    }
+
     public function toggleScheduleDate(string $dateStr): void
     {
+        if (! $this->allowSundaySchedule && \Carbon\Carbon::parse($dateStr)->dayOfWeek === 0) {
+            return;
+        }
+
         if ($this->scheduleId) {
             $isGenerated = RecurringScheduleDate::where('recurring_schedule_id', $this->scheduleId)
                 ->whereDate('delivery_date', $dateStr)
@@ -1169,7 +1181,7 @@ new class extends Component
         $schedule = RecurringSchedule::find($this->scheduleId);
         if (!$schedule) return;
 
-        $copied = app(RecurringOrderService::class)->copyPreviousMonth($schedule, $this->calendarYear, $this->calendarMonth);
+        $copied = app(RecurringOrderService::class)->copyPreviousMonth($schedule, $this->calendarYear, $this->calendarMonth, $this->allowSundaySchedule);
         $this->syncStagedCalendarDates();
         $this->flashMessage = "Copied {$copied} scheduled days from previous month.";
         $this->flashType = 'success';
@@ -2587,6 +2599,12 @@ new class extends Component
                                 📋 {{ __('cbvh.copy_previous_month') }}
                             </button>
                             <button type="button"
+                                    wire:click="toggleAllowSundaySchedule"
+                                    class="px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs {{ $allowSundaySchedule ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-[#FAF6F3] dark:bg-[#1A1412] border-[#E8DDD6] dark:border-[#3D2F29] text-[#7C6A60] hover:border-[#9E6B55]' }}">
+                                <span>{{ $allowSundaySchedule ? '🔓' : '🔒' }}</span>
+                                <span>{{ __('cbvh.allow_sundays') }}: {{ $allowSundaySchedule ? 'ON' : 'OFF' }}</span>
+                            </button>
+                            <button type="button"
                                     @click.prevent="askConfirm('{{ addslashes(__('cbvh.confirm_clear_month')) }}', () => $wire.clearScheduleCurrentMonth())"
                                     class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer flex items-center gap-1 shadow-2xs ml-auto">
                                 🗑️ {{ __('cbvh.clear_month') }}
@@ -2650,6 +2668,7 @@ new class extends Component
                                         $dateStr = sprintf('%04d-%02d-%02d', $calendarYear, $calendarMonth, $day);
                                         $curCarbon = \Carbon\Carbon::createFromDate($calendarYear, $calendarMonth, $day);
                                         $isSunday = ($curCarbon->dayOfWeek === 0);
+                                        $isSundayLocked = $isSunday && !$allowSundaySchedule;
                                         $isToday = ($dateStr === today()->toDateString());
                                         $schedRec = $monthScheduledDates->get($dateStr);
                                         $isGenerated = ($schedRec && $schedRec->status === 'generated');
@@ -2659,10 +2678,10 @@ new class extends Component
 
                                     <button type="button"
                                             wire:click="toggleScheduleDate('{{ $dateStr }}')"
-                                            @disabled($isSunday || $isGenerated)
+                                            @disabled($isSundayLocked || $isGenerated)
                                             class="h-16 rounded-xl border p-1.5 text-left transition flex flex-col justify-between cursor-pointer relative group
                                                    {{ $isToday ? 'ring-2 ring-amber-500 ' : '' }}
-                                                   {{ $isSunday ? 'bg-[#FAF6F3]/40 dark:bg-[#1A1412]/40 border-dashed border-[#E8DDD6]/60 dark:border-[#3D2F29]/60 opacity-40 cursor-not-allowed' :
+                                                   {{ $isSundayLocked ? 'bg-[#FAF6F3]/40 dark:bg-[#1A1412]/40 border-dashed border-[#E8DDD6]/60 dark:border-[#3D2F29]/60 opacity-40 cursor-not-allowed' :
                                                       ($status === 'generated' ? 'bg-emerald-600 border-emerald-700 text-white shadow-xs' :
                                                       ($status === 'scheduled' ? 'bg-[#9E6B55] border-[#835440] text-white shadow-xs hover:bg-[#835440]' :
                                                       'bg-white dark:bg-[#241C19] border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7] hover:border-[#9E6B55]')) }}">
@@ -2685,7 +2704,7 @@ new class extends Component
                                                 <span class="text-[#FAF6F3]">
                                                     ☕ {{ $dailyCups }}c
                                                 </span>
-                                            @elseif($isSunday)
+                                            @elseif($isSundayLocked)
                                                 <span class="text-[9px] text-[#7C6A60]/60">Closed</span>
                                             @else
                                                 <span class="text-[9px] text-[#7C6A60]/50 opacity-0 group-hover:opacity-100 transition">+ Add</span>
