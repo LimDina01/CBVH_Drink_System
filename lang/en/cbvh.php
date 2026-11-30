@@ -119,6 +119,7 @@ return [
     'order_cancelled_success' => 'Order #:id has been cancelled and Barista was notified.',
     'cannot_cancel_order' => 'This order can no longer be cancelled because the Barista has already started preparing it.',
     'barista_cancelled_banner' => 'ORDER #:id CANCELLED — DO NOT MAKE!',
+    'barista_cancelled_modal_title' => ':count Order(s) Cancelled — DO NOT MAKE!',
     'barista_cancelled_quick_msg' => 'Quick Drink order was cancelled',
     'barista_cancelled_meeting_msg' => 'Meeting Drink order was cancelled',
     'btn_got_it' => 'OK / Got It',
