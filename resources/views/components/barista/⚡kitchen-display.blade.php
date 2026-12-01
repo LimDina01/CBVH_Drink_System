@@ -310,58 +310,35 @@ new class extends Component
                 return null;
             }
         },
-        unlockAudio() {
+        async unlockAudio() {
             this.keepScreenAwake();
-            if (this.audioUnlocked) return;
-            this.ensureAudioCtx();
+            if (this.audioUnlocked && this.audioCtx?.state === 'running') return;
+            await this.ensureAudioCtx();
+        },
+        async playToneSequence(type, freqs, stepSec, durationSec, peakGain) {
+            try {
+                const ctx = await this.ensureAudioCtx();
+                if (!ctx || ctx.state !== 'running') return;
+                const now = ctx.currentTime;
+                freqs.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now + idx * stepSec);
+                    gain.gain.setValueAtTime(peakGain, now + idx * stepSec);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * stepSec + durationSec);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * stepSec);
+                    osc.stop(now + idx * stepSec + durationSec);
+                });
+            } catch (e) {}
         },
         playCancelAlertBeep() {
-            try {
-                if (!this.audioCtx) {
-                    const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (Ctx) this.audioCtx = new Ctx();
-                }
-                const ctx = this.audioCtx;
-                if (!ctx) return;
-                if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-                const now = ctx.currentTime;
-                [784, 523.25, 784].forEach((freq, idx) => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.18);
-                    gain.gain.setValueAtTime(0.28, now + idx * 0.18);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.35);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now + idx * 0.18);
-                    osc.stop(now + idx * 0.18 + 0.35);
-                });
-            } catch (e) {}
+            this.playToneSequence('triangle', [784, 523.25, 784], 0.18, 0.35, 0.28);
         },
         playDingDong() {
-            try {
-                if (!this.audioCtx) {
-                    const Ctx = window.AudioContext || window.webkitAudioContext;
-                    if (Ctx) this.audioCtx = new Ctx();
-                }
-                const ctx = this.audioCtx;
-                if (!ctx) return;
-                if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-                const now = ctx.currentTime;
-                [587.33, 880].forEach((freq, idx) => {
-                    const osc = ctx.createOscillator();
-                    const gain = ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freq, now + idx * 0.16);
-                    gain.gain.setValueAtTime(0.24, now + idx * 0.16);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.45);
-                    osc.connect(gain);
-                    gain.connect(ctx.destination);
-                    osc.start(now + idx * 0.16);
-                    osc.stop(now + idx * 0.16 + 0.45);
-                });
-            } catch (e) {}
+            this.playToneSequence('sine', [587.33, 880], 0.16, 0.45, 0.24);
         },
         wasAlreadyPlayed(key) {
             if (!key) return false;
@@ -585,7 +562,7 @@ new class extends Component
     <!-- Split Kitchen Queues -->
     <main class="max-w-7xl mx-auto w-full p-3 md:p-5 flex-1">
         <div x-show="soundOn && !audioUnlocked" x-cloak
-             @click="unlockAudio(); playDingDong()"
+             @click.stop="await unlockAudio(); playDingDong()"
              class="mb-4 px-4 py-3 rounded-2xl bg-amber-100 border-2 border-amber-400 text-amber-950 font-black text-xs md:text-sm flex items-center justify-between gap-3 cursor-pointer shadow-xs hover:bg-amber-200 transition">
             <span>🔇 {{ __('cbvh.tap_to_enable_sound') }}</span>
             <span class="px-3 py-1 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0 animate-pulse">🔊 {{ __('cbvh.sound_on') }}</span>
