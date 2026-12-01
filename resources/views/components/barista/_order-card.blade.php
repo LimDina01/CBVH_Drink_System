@@ -12,10 +12,10 @@
     $isOldOrder = !$order->created_at->isToday();
 @endphp
 <div wire:key="barista-order-{{ $order->id }}"
-     class="cbvh-fade-slide bg-white dark:bg-[#241C19] rounded-2xl md:rounded-3xl border-2 md:border-4 {{ $isOverdue ? 'border-rose-500 ring-4 ring-rose-500/25 shadow-lg' : ($order->status === 'in_delivery' ? 'border-blue-500 opacity-85' : ($isFutureMeeting ? 'border-[#D8C8BE] opacity-85' : ($order->status === 'preparing' ? 'border-[#9E6B55]' : 'border-amber-400'))) }} shadow-md flex flex-col justify-between overflow-hidden transition-colors">
+     class="cbvh-fade-slide bg-white dark:bg-[#241C19] rounded-2xl md:rounded-3xl border-2 {{ $isOverdue ? 'border-rose-500 ring-2 ring-rose-500/20 shadow-lg' : ($order->status === 'in_delivery' ? 'border-blue-500 opacity-85' : ($isFutureMeeting ? 'border-[#2C211C]/75 dark:border-[#523F36]' : ($order->status === 'preparing' ? 'border-[#9E6B55]' : 'border-amber-400'))) }} shadow-sm flex flex-col justify-between overflow-hidden transition-colors">
 
     <!-- Status Color Banner -->
-    <div class="px-3.5 py-2 md:px-5 md:py-3 flex flex-wrap items-center justify-between gap-1.5 {{ $isOverdue ? 'bg-rose-600 text-white' : ($order->status === 'in_delivery' ? 'bg-blue-600 text-white' : ($order->status === 'preparing' ? 'bg-[#9E6B55] text-white' : 'bg-amber-400 text-[#2C211C]')) }}">
+    <div class="px-3.5 py-2 md:px-5 md:py-3 flex flex-wrap items-center justify-between gap-1.5 {{ $isOverdue ? 'bg-rose-600 text-white' : ($order->status === 'in_delivery' ? 'bg-blue-600 text-white' : ($isFutureMeeting ? 'bg-white dark:bg-[#241C19] text-[#2C211C] dark:text-[#F5EDE7] border-b border-[#FAF6F3] dark:border-[#3D2F29]' : ($order->status === 'preparing' ? 'bg-[#9E6B55] text-white' : 'bg-amber-400 text-[#2C211C]'))) }}">
         <span class="text-sm md:text-base font-black tracking-wide uppercase">
             @if($isOverdue)
                 🚨 {{ __('cbvh.banner_overdue') }} (+{{ $minutesLate }}m)

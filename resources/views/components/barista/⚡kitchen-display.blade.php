@@ -731,8 +731,8 @@ new class extends Component
                 @endif
             </section>
         @else
-        <!-- Queue View Switcher (Phone-friendly 1-row tabs) -->
-        <div class="mb-3 md:mb-4 grid grid-cols-3 md:flex md:flex-wrap items-center gap-1.5 md:gap-2">
+        <!-- Queue View Switcher (Full-width 3-column tabs) -->
+        <div class="mb-3 md:mb-4 grid grid-cols-3 items-center gap-2 md:gap-3">
             <button type="button" wire:click="$set('viewFilter', 'all')"
                     class="px-2 py-2 md:px-3.5 rounded-xl text-[11px] md:text-sm font-black border transition cursor-pointer text-center truncate {{ $viewFilter === 'all' ? 'bg-[#2C211C] text-white border-[#2C211C] shadow-xs' : 'bg-white dark:bg-[#241C19] text-[#7C6A60] border-[#E8DDD6] hover:bg-[#FAF6F3]' }}">
                 {{ __('cbvh.filter_both') }} ({{ count($instantOrders) + count($meetingOrders) }})
