@@ -73,9 +73,6 @@
             @if($isAsapQuick)
                 <div class="text-xs md:text-sm font-black uppercase {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700' }}">
                     ⚡ {{ __('cbvh.barista_asap_badge') }}
-                    @if($isOverdue)
-                        <span class="text-xs font-black text-rose-600 dark:text-rose-400">(+{{ $minutesLate }}m)</span>
-                    @endif
                 </div>
                 <div class="text-xs md:text-sm font-bold text-[#7C6A60]">
                     {{ __('cbvh.ordered_at') }}: <span class="font-black {{ $isOverdue ? 'text-rose-700 dark:text-rose-300' : 'text-[#835440] dark:text-[#E8CFC1]' }}">{{ $isOldOrder ? $order->created_at->format('M d, h:i A') : \App\Support\CbvhLocale::formatTime($order->created_at) }}</span>
@@ -83,9 +80,6 @@
             @elseif($isLaterTodayQuick)
                 <div class="text-[11px] md:text-xs font-black uppercase {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-[#7C6A60]' }}">
                     🕒 {{ __('cbvh.quick_later_today') }}
-                    @if($isOverdue)
-                        <span class="text-xs font-black text-rose-600 dark:text-rose-400">(+{{ $minutesLate }}m)</span>
-                    @endif
                 </div>
                 <div class="text-sm md:text-base font-black {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-[#835440] dark:text-[#E8CFC1]' }}">
                     {{ $order->delivery_time ? ($isOldOrder ? $order->delivery_time->format('M d, h:i A') : \App\Support\CbvhLocale::formatTime($order->delivery_time)) : __('cbvh.now') }}
@@ -93,9 +87,6 @@
             @else
                 <div class="text-[11px] md:text-xs font-black uppercase {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-[#7C6A60]' }}">
                     📅 {{ __('cbvh.meeting_time') }}
-                    @if($isOverdue)
-                        <span class="text-xs font-black text-rose-600 dark:text-rose-400">(+{{ $minutesLate }}m)</span>
-                    @endif
                 </div>
                 <div class="text-sm md:text-base font-black {{ $isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-[#835440] dark:text-[#E8CFC1]' }}">
                     {{ $order->delivery_time ? \App\Support\CbvhLocale::formatDateTime($order->delivery_time) : __('cbvh.now') }}
