@@ -67,7 +67,7 @@
             <div class="text-base md:text-xl font-black text-[#2C211C] dark:text-[#F5EDE7] break-words">📍 {{ \App\Support\CbvhLocale::room($order->room?->name) }}</div>
             <div class="text-xs md:text-base font-bold text-[#7C6A60]">
                 {{ \App\Support\CbvhLocale::floor($order->room?->floor) }}
-                <span class="text-[11px] font-medium text-[#7C6A60]/75 ml-1">• {{ __('cbvh.ordered_at') }} {{ $isOldOrder ? $order->created_at->format('M d, h:i A') : \App\Support\CbvhLocale::formatTime($order->created_at) }}</span>
+                <span class="text-xs md:text-base font-semibold text-[#7C6A60]/85 ml-1">• {{ __('cbvh.ordered_at') }} {{ $isOldOrder ? $order->created_at->format('M d, h:i A') : \App\Support\CbvhLocale::formatTime($order->created_at) }}</span>
             </div>
         </div>
         <div class="w-full sm:w-auto text-left sm:text-right shrink-0 bg-[#FAF6F3] dark:bg-[#1A1412] px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl border {{ $isOverdue ? 'border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30' : 'border-[#E8DDD6]' }} space-y-0.5">
