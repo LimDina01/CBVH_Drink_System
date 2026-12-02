@@ -2547,4 +2547,45 @@ class BookingSystemTest extends TestCase
             ->assertSet('scheduleId', $firstId);
         $this->assertDatabaseMissing('recurring_schedules', ['id' => $secondId]);
     }
+
+    public function test_admin_can_create_and_edit_staff_with_position_and_department(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+
+        $component = Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->set('activeSection', 'staff')
+            ->set('newName', 'Sokha Chan')
+            ->set('newEmployeeId', 'EMP9901')
+            ->set('newPosition', 'Sales Executive')
+            ->set('newDepartment', 'Sales')
+            ->set('newPassword', 'pass1234')
+            ->set('newPassword_confirmation', 'pass1234')
+            ->set('newRole', 'employee')
+            ->set('newBranchId', $hq->id)
+            ->call('createStaffAccount');
+
+        $this->assertDatabaseHas('users', [
+            'employee_id' => 'EMP9901',
+            'name' => 'Sokha Chan',
+            'position' => 'Sales Executive',
+            'department' => 'Sales',
+        ]);
+
+        $created = User::where('employee_id', 'EMP9901')->firstOrFail();
+
+        $component->call('openEditStaffModal', $created->id)
+            ->assertSet('editingStaffPosition', 'Sales Executive')
+            ->assertSet('editingStaffDepartment', 'Sales')
+            ->set('editingStaffPosition', 'Senior Sales Executive')
+            ->set('editingStaffDepartment', 'Commercial')
+            ->call('saveEditedStaff');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $created->id,
+            'position' => 'Senior Sales Executive',
+            'department' => 'Commercial',
+        ]);
+    }
 }

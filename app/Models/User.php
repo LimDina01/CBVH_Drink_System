@@ -20,6 +20,8 @@ class User extends Authenticatable
         'telegram_chat_id',
         'telegram_username',
         'phone',
+        'position',
+        'department',
         'role', // 'employee', 'barista', 'admin'
         'branch_id',
     ];

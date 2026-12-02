@@ -61,6 +61,8 @@ new class extends Component
     // --- Create Staff Form ---
     public string $newName = '';
     public string $newEmployeeId = '';
+    public string $newPosition = '';
+    public string $newDepartment = '';
     public string $newPassword = '';
     public string $newPassword_confirmation = '';
     public string $newRole = 'employee';
@@ -81,6 +83,8 @@ new class extends Component
     public ?int $editingStaffId = null;
     public string $editingStaffName = '';
     public string $editingStaffEmployeeId = '';
+    public string $editingStaffPosition = '';
+    public string $editingStaffDepartment = '';
     public bool $showEditStaffModal = false;
 
     // --- Recurring Schedule Management ---
@@ -177,6 +181,8 @@ new class extends Component
         $this->validate([
             'newName' => 'required|min:2',
             'newEmployeeId' => 'required|min:2',
+            'newPosition' => 'nullable|string|max:100',
+            'newDepartment' => 'nullable|string|max:100',
             'newPassword' => 'required|min:4|same:newPassword_confirmation',
             'newPassword_confirmation' => 'required',
             'newRole' => 'required|in:employee,barista,admin',
@@ -198,6 +204,8 @@ new class extends Component
             'name' => trim($this->newName),
             'employee_id' => $cleanEmpId,
             'email' => $generatedEmail,
+            'position' => trim($this->newPosition) ?: null,
+            'department' => trim($this->newDepartment) ?: null,
             'password' => Hash::make($this->newPassword),
             'role' => $this->newRole,
             'branch_id' => $this->newBranchId,
@@ -205,6 +213,8 @@ new class extends Component
 
         $this->newName = '';
         $this->newEmployeeId = '';
+        $this->newPosition = '';
+        $this->newDepartment = '';
         $this->newPassword = '';
         $this->newPassword_confirmation = '';
         $this->flashMessage = "Staff account created for {$cleanEmpId}! They can now sign in with this Employee ID.";
@@ -279,6 +289,8 @@ new class extends Component
         $this->editingStaffId = $user->id;
         $this->editingStaffName = $user->name;
         $this->editingStaffEmployeeId = $user->employee_id ?? '';
+        $this->editingStaffPosition = $user->position ?? '';
+        $this->editingStaffDepartment = $user->department ?? '';
         $this->showEditStaffModal = true;
     }
 
@@ -299,6 +311,8 @@ new class extends Component
         $this->validate([
             'editingStaffName' => 'required|min:2|max:100',
             'editingStaffEmployeeId' => 'required|min:2|max:50',
+            'editingStaffPosition' => 'nullable|string|max:100',
+            'editingStaffDepartment' => 'nullable|string|max:100',
         ]);
 
         $cleanEmpId = $this->editingStaffEmployeeId;
@@ -319,6 +333,8 @@ new class extends Component
         $updates = [
             'name' => trim($this->editingStaffName),
             'employee_id' => $cleanEmpId,
+            'position' => trim($this->editingStaffPosition) ?: null,
+            'department' => trim($this->editingStaffDepartment) ?: null,
         ];
         if (str_ends_with((string) $user->email, '@cbvh.internal')) {
             $updates['email'] = $this->buildUniqueInternalEmail($cleanEmpId, $user->id);
@@ -1388,7 +1404,9 @@ new class extends Component
                 $sq->where('name', 'like', "%{$s}%")
                     ->orWhere('employee_id', 'like', "%{$s}%")
                     ->orWhere('email', 'like', "%{$s}%")
-                    ->orWhere('telegram_username', 'like', "%{$s}%");
+                    ->orWhere('telegram_username', 'like', "%{$s}%")
+                    ->orWhere('position', 'like', "%{$s}%")
+                    ->orWhere('department', 'like', "%{$s}%");
             });
         }
 
@@ -2069,6 +2087,18 @@ new class extends Component
                             </div>
 
                             <div>
+                                <input type="text" wire:model="newPosition" placeholder="Position (e.g. Sales Executive)"
+                                       class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7]" />
+                                @error('newPosition') <span class="text-[11px] text-rose-500 mt-0.5 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
+                                <input type="text" wire:model="newDepartment" placeholder="Department (e.g. Sales)"
+                                       class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7]" />
+                                @error('newDepartment') <span class="text-[11px] text-rose-500 mt-0.5 block">{{ $message }}</span> @enderror
+                            </div>
+
+                            <div>
                                 <select wire:model="newBranchId" class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] font-semibold cursor-pointer">
                                     @foreach($branches as $b)
                                         <option value="{{ $b->id }}">{{ $b->name }} {{ $b->is_hq ? '(HQ)' : '' }}</option>
@@ -2161,6 +2191,11 @@ new class extends Component
                                             <span class="font-mono font-semibold text-[#835440] dark:text-[#E8CFC1]">{{ $u->employee_id ?: 'NO ID' }}</span>
                                             {{ $u->telegram_username ? '• @'.$u->telegram_username : ($u->email ? '• '.$u->email : '') }}
                                         </div>
+                                        @if($u->position || $u->department)
+                                            <div class="text-[11px] text-[#7C6A60] dark:text-[#BBA79D] mt-0.5">
+                                                {{ collect([$u->position, $u->department])->filter()->implode(' • ') }}
+                                            </div>
+                                        @endif
                                     </div>
 
                                     <div class="flex flex-wrap items-center gap-2">
@@ -3330,6 +3365,25 @@ new class extends Component
                                class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] font-bold uppercase focus:border-[#9E6B55] focus:outline-hidden"
                                placeholder="e.g. EMP100404" />
                         @error('editingStaffEmployeeId') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-[#7C6A60] dark:text-[#BBA79D] mb-1">Position</label>
+                            <input type="text"
+                                   wire:model="editingStaffPosition"
+                                   class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] focus:border-[#9E6B55] focus:outline-hidden"
+                                   placeholder="e.g. Sales Executive" />
+                            @error('editingStaffPosition') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-[#7C6A60] dark:text-[#BBA79D] mb-1">Department</label>
+                            <input type="text"
+                                   wire:model="editingStaffDepartment"
+                                   class="w-full text-xs p-2.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] focus:border-[#9E6B55] focus:outline-hidden"
+                                   placeholder="e.g. Sales" />
+                            @error('editingStaffDepartment') <span class="text-xs text-rose-500 mt-1 block">{{ $message }}</span> @enderror
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-2 pt-2">
