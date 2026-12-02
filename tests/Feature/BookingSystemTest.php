@@ -2474,4 +2474,77 @@ class BookingSystemTest extends TestCase
             'status' => 'scheduled',
         ]);
     }
+
+    public function test_admin_can_create_switch_dispatch_and_delete_multiple_recurring_schedules(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $room = Room::firstOrCreate(['branch_id' => $hq->id, 'name' => 'VIP Room'], ['floor' => 'Floor 1', 'capacity' => 20, 'is_active' => true]);
+        $drink = DrinkItem::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Iced Latte'], ['category' => 'Coffee', 'is_available' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+
+        $component = Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->set('activeSection', 'recurring');
+
+        $firstId = $component->get('scheduleId');
+        $this->assertNotNull($firstId);
+
+        // Configure Schedule 1 (e.g., Mon-Fri 10 cups)
+        $component->set('scheduleTitle', 'Mon-Fri 10 Cups')
+            ->set('scheduleRoomId', $room->id)
+            ->set('scheduleItems', [[
+                'id' => null,
+                'drink_item_id' => $drink->id,
+                'name' => $drink->name,
+                'quantity' => 10,
+                'sugar_level' => 'Normal Sugar',
+                'ice_level' => 'Normal Ice',
+            ]])
+            ->call('saveRecurringSchedule');
+
+        // Create Schedule 2 (e.g., Saturday / Custom days 20 cups)
+        $component->call('createNewSchedule');
+        $secondId = $component->get('scheduleId');
+        $this->assertNotEquals($firstId, $secondId);
+
+        $monday = today()->startOfWeek();
+        $saturday = today()->startOfWeek()->addDays(5);
+
+        $component->set('scheduleTitle', 'Saturday 20 Cups')
+            ->set('scheduleRoomId', $room->id)
+            ->set('scheduleItems', [[
+                'id' => null,
+                'drink_item_id' => $drink->id,
+                'name' => $drink->name,
+                'quantity' => 20,
+                'sugar_level' => 'Normal Sugar',
+                'ice_level' => 'Normal Ice',
+            ]])
+            ->call('saveRecurringSchedule')
+            ->set('stagedScheduleDates', [$saturday->toDateString() => true])
+            ->call('saveScheduleCalendarDates');
+
+        // Switch back to Schedule 1 and verify its 10-cup items & title reload cleanly
+        $component->call('selectSchedule', $firstId)
+            ->assertSet('scheduleTitle', 'Mon-Fri 10 Cups');
+        $this->assertEquals(10, (int) $component->get('scheduleItems')[0]['quantity']);
+
+        // Set Monday only on Schedule 1 and verify dispatchDueOrders creates 10 cups on Monday and 20 cups on Saturday
+        $component->set('stagedScheduleDates', [$monday->toDateString() => true])
+            ->call('saveScheduleCalendarDates');
+
+        $service = app(RecurringOrderService::class);
+        $monOrders = $service->dispatchDueOrders($monday);
+        $this->assertCount(1, $monOrders);
+        $this->assertEquals(10, (int) $monOrders[0]->items()->sum('quantity'));
+
+        $satOrders = $service->dispatchDueOrders($saturday);
+        $this->assertCount(1, $satOrders);
+        $this->assertEquals(20, (int) $satOrders[0]->items()->sum('quantity'));
+
+        // Delete Schedule 2 and confirm Schedule 1 remains active
+        $component->call('deleteSchedule', $secondId)
+            ->assertSet('scheduleId', $firstId);
+        $this->assertDatabaseMissing('recurring_schedules', ['id' => $secondId]);
+    }
 }

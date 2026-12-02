@@ -971,19 +971,89 @@ new class extends Component
             }
 
             app(RecurringOrderService::class)->prefillMonth($first, $this->calendarYear, $this->calendarMonth, false);
-            $first->load(['items', 'dates']);
         }
 
-        $this->scheduleId = $first->id;
-        $this->scheduleTitle = $first->title;
-        $this->scheduleBranchId = $first->branch_id;
-        $this->scheduleRoomId = $first->room_id;
-        $this->scheduleLocationDetail = $first->location_detail ?? '';
-        $this->scheduleDeliveryTime = $first->delivery_time ?? '08:30';
-        $this->scheduleIsActive = (bool) $first->is_active;
-        $this->scheduleNotes = $first->notes ?? '';
-        $this->syncScheduleItemsArray($first);
+        $this->loadRecurringSchedule($first->id);
+    }
+
+    public function loadRecurringSchedule(int $scheduleId): void
+    {
+        $schedule = RecurringSchedule::with(['items', 'dates'])->find($scheduleId);
+        if (!$schedule) return;
+
+        $this->scheduleId = $schedule->id;
+        $this->scheduleTitle = $schedule->title;
+        $this->scheduleBranchId = $schedule->branch_id;
+        $this->scheduleRoomId = $schedule->room_id;
+        $this->scheduleLocationDetail = $schedule->location_detail ?? '';
+        $this->scheduleDeliveryTime = $schedule->delivery_time ?? '08:30';
+        $this->scheduleIsActive = (bool) $schedule->is_active;
+        $this->scheduleNotes = $schedule->notes ?? '';
+        $this->syncScheduleItemsArray($schedule);
         $this->syncStagedCalendarDates();
+    }
+
+    public function selectSchedule(int $scheduleId): void
+    {
+        $this->loadRecurringSchedule($scheduleId);
+    }
+
+    public function createNewSchedule(): void
+    {
+        $hqBranch = Branch::where('code', 'HQ')->first() ?? Branch::first();
+        $branchId = $this->scheduleBranchId ?: ($hqBranch ? $hqBranch->id : 1);
+        $count = RecurringSchedule::count() + 1;
+
+        $newSchedule = RecurringSchedule::create([
+            'title' => "Schedule #{$count}",
+            'branch_id' => $branchId,
+            'delivery_time' => '08:30',
+            'is_active' => true,
+            'created_by' => auth()->id(),
+        ]);
+
+        $firstDrink = DrinkItem::where('branch_id', $branchId)->where('is_available', true)->first()
+            ?? DrinkItem::where('is_available', true)->first()
+            ?? DrinkItem::first();
+
+        if ($firstDrink) {
+            RecurringScheduleItem::create([
+                'recurring_schedule_id' => $newSchedule->id,
+                'drink_item_id' => $firstDrink->id,
+                'quantity' => 10,
+                'sugar_level' => 'Normal Sugar',
+                'ice_level' => 'Normal Ice',
+            ]);
+        }
+
+        $this->loadRecurringSchedule($newSchedule->id);
+        $this->flashMessage = "Created '{$newSchedule->title}'. Pick its drinks and select its delivery dates on the calendar!";
+        $this->flashType = 'success';
+    }
+
+    public function deleteSchedule(int $scheduleId): void
+    {
+        if (RecurringSchedule::count() <= 1) {
+            $this->flashMessage = 'At least one schedule must remain.';
+            $this->flashType = 'info';
+            return;
+        }
+
+        $schedule = RecurringSchedule::find($scheduleId);
+        if (!$schedule) return;
+
+        $title = $schedule->title;
+        $schedule->items()->delete();
+        $schedule->dates()->delete();
+        $schedule->delete();
+
+        $next = RecurringSchedule::orderBy('id')->first();
+        if ($next) {
+            $this->loadRecurringSchedule($next->id);
+        }
+
+        $this->flashMessage = "Deleted schedule '{$title}'.";
+        $this->flashType = 'info';
     }
 
     protected function syncScheduleItemsArray(RecurringSchedule $schedule): void
@@ -1238,8 +1308,12 @@ new class extends Component
     public function dispatchTodayOrderNow(): void
     {
         $orders = app(RecurringOrderService::class)->dispatchDueOrders(today());
-        if (count($orders) > 0) {
+        if (count($orders) === 1) {
             $this->flashMessage = "Generated order #{$orders[0]->id} for today and sent to Barista!";
+            $this->flashType = 'success';
+        } elseif (count($orders) > 1) {
+            $ids = collect($orders)->pluck('id')->map(fn ($id) => "#{$id}")->implode(', ');
+            $this->flashMessage = "Generated " . count($orders) . " orders ({$ids}) for today and sent to Barista!";
             $this->flashType = 'success';
         } else {
             $this->flashMessage = "No pending order for today (today might not be scheduled or was already generated).";
@@ -1417,6 +1491,10 @@ new class extends Component
             $allAvailableDrinks = DrinkItem::where('is_available', true)->orderBy('name')->get()->unique('name')->values();
         }
 
+        $allSchedules = RecurringSchedule::withSum('items', 'quantity')
+            ->orderBy('id')
+            ->get();
+
         $currentSavedSchedule = $this->scheduleId
             ? RecurringSchedule::with(['branch', 'items.drinkItem'])->find($this->scheduleId)
             : null;
@@ -1430,6 +1508,7 @@ new class extends Component
         return [
             'branches' => Branch::all(),
             'rooms' => Room::all(),
+            'allSchedules' => $allSchedules,
             'currentSavedSchedule' => $currentSavedSchedule,
             'todaySavedScheduleDate' => $todaySavedScheduleDate,
             'orders' => $paginatedOrders,
@@ -2358,6 +2437,43 @@ new class extends Component
         @endif
 
         @if($activeSection === 'recurring')
+            <!-- Multi-Schedule Switcher Bar -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-white dark:bg-[#241C19] border border-[#E8DDD6] dark:border-[#3D2F29] shadow-2xs space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @foreach($allSchedules as $sched)
+                            @php $isSelectedSched = $sched->id === $scheduleId; @endphp
+                            <button type="button"
+                                    wire:click="selectSchedule({{ $sched->id }})"
+                                    class="px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 {{ $isSelectedSched ? 'bg-[#2C211C] text-white border-[#2C211C] shadow-xs' : 'bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] border-[#E8DDD6] dark:border-[#3D2F29] hover:border-[#9E6B55]' }}">
+                                <span>{{ $sched->is_active ? '🟢' : '⏸️' }}</span>
+                                <span>{{ $sched->title }}</span>
+                                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black {{ $isSelectedSched ? 'bg-white/20 text-white' : 'bg-[#E8DDD6]/70 dark:bg-[#3D2F29] text-[#7C6A60] dark:text-[#BBA79D]' }}">
+                                    {{ (int) ($sched->items_sum_quantity ?? 0) }} cups
+                                </span>
+                            </button>
+                        @endforeach
+
+                        <button type="button"
+                                wire:click="createNewSchedule"
+                                class="px-3.5 py-2 rounded-xl text-xs font-bold border border-dashed border-[#9E6B55] text-[#835440] dark:text-[#E8CFC1] hover:bg-[#FAF6F3] dark:hover:bg-[#3A2C26] transition cursor-pointer">
+                            ➕ New Schedule
+                        </button>
+                    </div>
+
+                    @if($currentSavedSchedule && $allSchedules->count() > 1)
+                        <button type="button"
+                                @click.prevent="askConfirm('Delete schedule \'{{ addslashes($currentSavedSchedule->title) }}\' and its calendar dates?', () => $wire.deleteSchedule({{ $currentSavedSchedule->id }}))"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+                            🗑️ Delete Schedule
+                        </button>
+                    @endif
+                </div>
+                <p class="text-[11px] text-[#7C6A60] dark:text-[#BBA79D]">
+                    💡 Tip: Create separate schedules for different days or cup counts (for example, <strong>Mon–Wed 10 cups</strong> and <strong>Thu–Sat 20 cups</strong>) and pick their dates on each calendar.
+                </p>
+            </div>
+
             <!-- Live Saved Schedule Confirmation Banner -->
             @if($currentSavedSchedule)
                 <div class="mb-5 p-4 rounded-2xl bg-white dark:bg-[#241C19] border-2 border-emerald-500/40 dark:border-emerald-600/40 shadow-xs flex flex-wrap items-center justify-between gap-3">
