@@ -69,6 +69,11 @@
                 {{ \App\Support\CbvhLocale::floor($order->room?->floor) }}
                 <span class="text-xs md:text-base font-semibold text-[#7C6A60]/85 ml-1">• {{ __('cbvh.ordered_at') }} {{ $isOldOrder ? $order->created_at->format('M d, h:i A') : \App\Support\CbvhLocale::formatTime($order->created_at) }}</span>
             </div>
+            @if($order->user?->name)
+                <div class="text-xs md:text-sm font-bold text-[#835440] dark:text-[#E8CFC1]">
+                    👤 {{ $order->user->name }}
+                </div>
+            @endif
         </div>
         <div class="w-full sm:w-auto text-left sm:text-right shrink-0 bg-[#FAF6F3] dark:bg-[#1A1412] px-3.5 py-2 md:px-4 md:py-2.5 rounded-xl border {{ $isOverdue ? 'border-rose-300 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30' : 'border-[#E8DDD6]' }} space-y-0.5">
             @if($isAsapQuick)

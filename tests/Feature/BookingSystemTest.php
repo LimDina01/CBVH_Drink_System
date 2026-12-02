@@ -812,7 +812,7 @@ class BookingSystemTest extends TestCase
             ->assertDontSee('Out of Stock')
             ->assertDontSee('អស់ស្តុក')
             ->assertDontSee('បិទបញ្ចប់ដោយផ្ទាល់')
-            ->assertDontSee($employee->name);
+            ->assertSee($employee->name);
     }
 
     public function test_barista_cards_stay_in_fixed_order_through_status_changes(): void

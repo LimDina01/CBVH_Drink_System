@@ -148,7 +148,7 @@ new class extends Component
         } catch (\Throwable $e) {}
 
         $orders = DrinkOrder::whereIn('status', ['approved', 'preparing', 'in_delivery'])
-            ->with(['branch', 'room', 'items.drinkItem'])
+            ->with(['user', 'branch', 'room', 'items.drinkItem'])
             ->orderByRaw('COALESCE(delivery_time, created_at) ASC')
             ->orderBy('id', 'asc')
             ->get();
