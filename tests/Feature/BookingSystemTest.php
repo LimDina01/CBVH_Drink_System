@@ -2643,6 +2643,13 @@ class BookingSystemTest extends TestCase
             ->set('filterStatus', 'active')
             ->assertViewHas('totalOrders', 1)
             ->set('filterStatus', 'cancelled')
-            ->assertViewHas('totalOrders', 2);
+            ->assertViewHas('totalOrders', 2)
+            ->set('filterStatus', 'all')
+            ->call('toggleStatusFilter', 'cancelled')
+            ->assertViewHas('totalOrders', 2)
+            ->call('setStatusPreset', 'active')
+            ->assertViewHas('totalOrders', 1)
+            ->call('setStatusPreset', 'all')
+            ->assertViewHas('totalOrders', 4);
     }
 }

@@ -52,6 +52,7 @@ new class extends Component
     public $filterUserId = 'all';
     public $filterType = 'all'; // 'all', 'instant', 'meeting', 'extend'
     public $filterStatus = 'all';
+    public array $filterStatuses = ['approved', 'preparing', 'in_delivery', 'completed', 'cancelled'];
     public $filterPeriod = 'this_month'; // 'today', 'this_month', 'last_month', 'all', 'custom'
     public $searchQuery = '';
     public int $perPage = 15;
@@ -140,6 +141,28 @@ new class extends Component
             $this->dateTo = null;
         }
         $this->resetPage();
+    }
+
+    public function toggleStatusFilter(string $status): void
+    {
+        if (in_array($status, $this->filterStatuses, true)) {
+            $this->filterStatuses = array_values(array_diff($this->filterStatuses, [$status]));
+        } else {
+            $this->filterStatuses[] = $status;
+        }
+        $this->filterStatus = 'all';
+        $this->resetPage('ordersPage');
+    }
+
+    public function setStatusPreset(string $preset): void
+    {
+        $this->filterStatuses = match ($preset) {
+            'no_cancelled' => ['approved', 'preparing', 'in_delivery', 'completed'],
+            'active' => ['approved', 'preparing', 'in_delivery'],
+            default => ['approved', 'preparing', 'in_delivery', 'completed', 'cancelled'],
+        };
+        $this->filterStatus = 'all';
+        $this->resetPage('ordersPage');
     }
 
     public function updated($propertyName): void
@@ -820,6 +843,20 @@ new class extends Component
             $query->whereIn('status', ['cancelled', 'rejected_by_barista', 'rejected_by_approver']);
         } elseif ($this->filterStatus !== 'all') {
             $query->where('status', $this->filterStatus);
+        } elseif (count($this->filterStatuses) < 5) {
+            $expanded = [];
+            foreach ($this->filterStatuses as $st) {
+                if ($st === 'cancelled') {
+                    array_push($expanded, 'cancelled', 'rejected_by_barista', 'rejected_by_approver');
+                } else {
+                    $expanded[] = $st;
+                }
+            }
+            if (empty($expanded)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('status', array_unique($expanded));
+            }
         }
 
         if ($this->dateFrom) {
@@ -1878,21 +1915,6 @@ new class extends Component
                         </select>
                     </div>
 
-                    <!-- Status Filter -->
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-[#7C6A60] mb-1">🏷️ {{ __('cbvh.status') }}</label>
-                        <select wire:model.live="filterStatus" class="w-full text-xs p-2 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-semibold text-[#2C211C] dark:text-[#F5EDE7]">
-                            <option value="all">{{ __('cbvh.all_statuses') }}</option>
-                            <option value="exclude_cancelled">All Except Cancelled</option>
-                            <option value="active">Active Only (Queue + Making + Delivery)</option>
-                            <option value="approved">{{ __('cbvh.status_approved') }}</option>
-                            <option value="preparing">{{ __('cbvh.status_preparing') }}</option>
-                            <option value="in_delivery">{{ __('cbvh.status_in_delivery') }}</option>
-                            <option value="completed">{{ __('cbvh.status_completed') }}</option>
-                            <option value="cancelled">{{ __('cbvh.status_cancelled') }}</option>
-                        </select>
-                    </div>
-
                     <!-- From Date -->
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-[#7C6A60] mb-1">📅 {{ __('cbvh.from_date') }}</label>
@@ -1903,6 +1925,43 @@ new class extends Component
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-[#7C6A60] mb-1">📅 {{ __('cbvh.to_date') }}</label>
                         <input type="date" wire:model.live="dateTo" class="w-full text-xs p-2 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-semibold text-[#2C211C] dark:text-[#F5EDE7]" />
+                    </div>
+
+                    <!-- Status Multi-Select Toggle Pills -->
+                    <div class="col-span-full pt-2.5 mt-0.5 border-t border-[#FAF6F3] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] font-bold uppercase text-[#7C6A60] mr-1">🏷️ {{ __('cbvh.status') }}:</span>
+                            @php
+                                $statusPills = [
+                                    'approved' => ['label' => __('cbvh.status_approved'), 'active' => 'bg-amber-100 border-amber-400 text-amber-900'],
+                                    'preparing' => ['label' => __('cbvh.status_preparing'), 'active' => 'bg-[#E8CFC1]/60 border-[#9E6B55] text-[#2C211C]'],
+                                    'in_delivery' => ['label' => __('cbvh.status_in_delivery'), 'active' => 'bg-blue-100 border-blue-400 text-blue-900'],
+                                    'completed' => ['label' => __('cbvh.status_completed'), 'active' => 'bg-emerald-100 border-emerald-400 text-emerald-900'],
+                                    'cancelled' => ['label' => __('cbvh.status_cancelled'), 'active' => 'bg-rose-100 border-rose-400 text-rose-900'],
+                                ];
+                            @endphp
+                            @foreach($statusPills as $sKey => $sMeta)
+                                @php $isChecked = in_array($sKey, $filterStatuses, true); @endphp
+                                <button type="button"
+                                        wire:click="toggleStatusFilter('{{ $sKey }}')"
+                                        class="px-2.5 py-1 rounded-full text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 {{ $isChecked ? $sMeta['active'] : 'bg-[#FAF6F3] dark:bg-[#1E1715] border-[#E8DDD6] dark:border-[#3D2F29] text-[#7C6A60] opacity-60 hover:opacity-100' }}">
+                                    <span class="w-3.5 h-3.5 rounded-full border flex items-center justify-center text-[9px] {{ $isChecked ? 'border-current bg-white/70' : 'border-[#7C6A60]/50' }}">
+                                        {{ $isChecked ? '✓' : '' }}
+                                    </span>
+                                    <span>{{ $sMeta['label'] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px]">
+                            <button type="button" wire:click="setStatusPreset('all')"
+                                    class="px-2.5 py-1 rounded-lg border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] hover:bg-[#E8DDD6]/60 font-bold text-[#2C211C] dark:text-[#F5EDE7] cursor-pointer transition">
+                                All
+                            </button>
+                            <button type="button" wire:click="setStatusPreset('no_cancelled')"
+                                    class="px-2.5 py-1 rounded-lg border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] hover:bg-[#E8DDD6]/60 font-bold text-[#835440] dark:text-[#E8CFC1] cursor-pointer transition">
+                                No Cancelled
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
