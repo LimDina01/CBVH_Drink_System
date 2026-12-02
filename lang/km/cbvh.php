@@ -79,7 +79,7 @@ return [
     'people_count' => 'ចំនួនមនុស្ស / ភ្ញៀវ',
     'beverage_menu' => 'បញ្ជីភេសជ្ជៈ',
     'tap_to_customize' => 'ចុចដើម្បីជ្រើសរើសរសជាតិ',
-    'customize' => 'ជ្រើសរើស +',
+    'customize' => 'កម្ម៉ង់ភេសជ្ជៈ',
     'customize_beverage' => 'កំណត់រសជាតិភេសជ្ជៈ',
     'sugar_level' => 'កម្រិតស្ករ',
     'coffee_strength' => 'កម្រិតកាហ្វេ',

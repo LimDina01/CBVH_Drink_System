@@ -79,7 +79,7 @@ return [
     'people_count' => 'Number of People / Guests',
     'beverage_menu' => 'Beverage Menu',
     'tap_to_customize' => 'Tap to customize',
-    'customize' => 'Customize +',
+    'customize' => 'Order Drink',
     'customize_beverage' => 'Customize Beverage',
     'sugar_level' => 'Sugar Level',
     'coffee_strength' => 'Coffee Strength',
