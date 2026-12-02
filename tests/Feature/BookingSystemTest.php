@@ -2620,4 +2620,26 @@ class BookingSystemTest extends TestCase
         $this->assertStringContainsString("\"2x Samrong Basil Seeds\n1x Milk Coffee\"", $decoded);
         $this->assertStringNotContainsString('2x Samrong Basil Seeds | 1x Milk Coffee', $decoded);
     }
+
+    public function test_admin_status_filter_supports_exclude_cancelled_active_and_unified_cancelled(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $room = Room::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Showroom'], ['floor' => 'Ground Floor', 'capacity' => 10, 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+        $staff = User::factory()->create(['role' => 'employee', 'branch_id' => $hq->id]);
+
+        DrinkOrder::create(['user_id' => $staff->id, 'branch_id' => $hq->id, 'room_id' => $room->id, 'order_type' => 'instant', 'people_count' => 1, 'status' => 'approved']);
+        DrinkOrder::create(['user_id' => $staff->id, 'branch_id' => $hq->id, 'room_id' => $room->id, 'order_type' => 'instant', 'people_count' => 1, 'status' => 'completed', 'completed_at' => now()]);
+        DrinkOrder::create(['user_id' => $staff->id, 'branch_id' => $hq->id, 'room_id' => $room->id, 'order_type' => 'instant', 'people_count' => 1, 'status' => 'cancelled']);
+        DrinkOrder::create(['user_id' => $staff->id, 'branch_id' => $hq->id, 'room_id' => $room->id, 'order_type' => 'instant', 'people_count' => 1, 'status' => 'rejected_by_barista']);
+
+        Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->set('filterStatus', 'exclude_cancelled')
+            ->assertViewHas('totalOrders', 2)
+            ->set('filterStatus', 'active')
+            ->assertViewHas('totalOrders', 1)
+            ->set('filterStatus', 'cancelled')
+            ->assertViewHas('totalOrders', 2);
+    }
 }

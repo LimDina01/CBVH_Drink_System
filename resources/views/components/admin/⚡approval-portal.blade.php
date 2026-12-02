@@ -812,7 +812,13 @@ new class extends Component
             $query->where('order_type', $this->filterType);
         }
 
-        if ($this->filterStatus !== 'all') {
+        if ($this->filterStatus === 'exclude_cancelled') {
+            $query->whereNotIn('status', ['cancelled', 'rejected_by_barista', 'rejected_by_approver']);
+        } elseif ($this->filterStatus === 'active') {
+            $query->whereIn('status', ['approved', 'preparing', 'in_delivery']);
+        } elseif ($this->filterStatus === 'cancelled') {
+            $query->whereIn('status', ['cancelled', 'rejected_by_barista', 'rejected_by_approver']);
+        } elseif ($this->filterStatus !== 'all') {
             $query->where('status', $this->filterStatus);
         }
 
@@ -1868,12 +1874,13 @@ new class extends Component
                         <label class="block text-[10px] font-bold uppercase text-[#7C6A60] mb-1">🏷️ {{ __('cbvh.status') }}</label>
                         <select wire:model.live="filterStatus" class="w-full text-xs p-2 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-semibold text-[#2C211C] dark:text-[#F5EDE7]">
                             <option value="all">{{ __('cbvh.all_statuses') }}</option>
+                            <option value="exclude_cancelled">All Except Cancelled</option>
+                            <option value="active">Active Only (Queue + Making + Delivery)</option>
                             <option value="approved">{{ __('cbvh.status_approved') }}</option>
                             <option value="preparing">{{ __('cbvh.status_preparing') }}</option>
                             <option value="in_delivery">{{ __('cbvh.status_in_delivery') }}</option>
                             <option value="completed">{{ __('cbvh.status_completed') }}</option>
                             <option value="cancelled">{{ __('cbvh.status_cancelled') }}</option>
-                            <option value="rejected_by_barista">{{ __('cbvh.status_rejected') }}</option>
                         </select>
                     </div>
 
