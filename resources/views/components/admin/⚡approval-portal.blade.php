@@ -1471,6 +1471,23 @@ new class extends Component
                 ->keyBy(fn($d) => $d->delivery_date->toDateString());
         }
 
+        $otherSchedulesMonthDates = collect();
+        if ($this->scheduleId) {
+            $otherSchedulesMonthDates = RecurringScheduleDate::with('schedule')
+                ->where('recurring_schedule_id', '!=', $this->scheduleId)
+                ->whereYear('delivery_date', $this->calendarYear)
+                ->whereMonth('delivery_date', $this->calendarMonth)
+                ->whereHas('schedule', fn ($q) => $q->where('is_active', true))
+                ->get()
+                ->groupBy(fn ($d) => $d->delivery_date->toDateString());
+        }
+
+        $overlapDatesCount = collect($this->stagedScheduleDates)
+            ->filter()
+            ->keys()
+            ->filter(fn ($d) => $otherSchedulesMonthDates->has($d))
+            ->count();
+
         $activeDaysThisMonth = count(array_filter($this->stagedScheduleDates));
         $dailyCups = array_sum(array_column($this->scheduleItems, 'quantity'));
         $totalMonthCups = $activeDaysThisMonth * $dailyCups;
@@ -1509,6 +1526,8 @@ new class extends Component
             'branches' => Branch::all(),
             'rooms' => Room::all(),
             'allSchedules' => $allSchedules,
+            'otherSchedulesMonthDates' => $otherSchedulesMonthDates,
+            'overlapDatesCount' => $overlapDatesCount,
             'currentSavedSchedule' => $currentSavedSchedule,
             'todaySavedScheduleDate' => $todaySavedScheduleDate,
             'orders' => $paginatedOrders,
@@ -2749,14 +2768,26 @@ new class extends Component
                                         ↩️ {{ __('cbvh.discard_changes') }}
                                     </button>
                                 @endif
+                                @php
+                                    $saveCalConfirm = $overlapDatesCount > 0
+                                        ? "⚠️ OVERLAP WARNING: {$overlapDatesCount} selected date(s) are already scheduled in another active schedule. Both schedules will send orders on those days! Are you sure you want to save?"
+                                        : __('cbvh.confirm_save_calendar');
+                                @endphp
                                 <button type="button"
-                                        @click.prevent="askConfirm('{{ addslashes(__('cbvh.confirm_save_calendar')) }}', () => $wire.saveScheduleCalendarDates())"
+                                        @click.prevent="askConfirm('{{ addslashes($saveCalConfirm) }}', () => $wire.saveScheduleCalendarDates())"
                                         class="px-4 py-1.5 rounded-xl {{ $calendarDirty ? 'bg-[#9E6B55] hover:bg-[#835440] text-white shadow-xs font-black' : 'bg-white dark:bg-[#241C19] text-[#7C6A60] dark:text-[#BBA79D] border border-[#E8DDD6] dark:border-[#3D2F29] font-bold' }} text-xs transition cursor-pointer flex items-center gap-1.5">
                                     <span wire:loading.remove wire:target="saveScheduleCalendarDates">💾 {{ __('cbvh.save_calendar_schedule') }}</span>
                                     <span wire:loading wire:target="saveScheduleCalendarDates">⏳ Saving...</span>
                                 </button>
                             </div>
                         </div>
+
+                        @if($overlapDatesCount > 0)
+                            <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-bold flex items-center gap-2">
+                                <span>⚠️</span>
+                                <span>Overlap Warning: {{ $overlapDatesCount }} selected date(s) this month are also scheduled in another active schedule. Both schedules will send orders on those days.</span>
+                            </div>
+                        @endif
 
                         <!-- 7-Column Calendar Grid -->
                         <div class="border border-[#E8DDD6] dark:border-[#3D2F29] rounded-2xl overflow-hidden bg-white dark:bg-[#241C19]">
@@ -2790,25 +2821,43 @@ new class extends Component
                                         $isGenerated = ($schedRec && $schedRec->status === 'generated');
                                         $isScheduled = !empty($stagedScheduleDates[$dateStr]);
                                         $status = $isGenerated ? 'generated' : ($isScheduled ? 'scheduled' : 'off');
+                                        $otherForDay = $otherSchedulesMonthDates->get($dateStr, collect());
+                                        $otherNames = $otherForDay->map(fn ($d) => $d->schedule?->title)->filter()->unique()->values();
+                                        $hasOtherSchedule = $otherNames->isNotEmpty();
+                                        $overlapWarning = $hasOtherSchedule
+                                            ? "⚠️ OVERLAP WARNING: {$dateStr} is already scheduled in: " . $otherNames->implode(', ') . ". Selecting it here too means BOTH schedules will send orders on that day. Are you sure?"
+                                            : '';
                                     @endphp
 
                                     <button type="button"
-                                            wire:click="toggleScheduleDate('{{ $dateStr }}')"
+                                            @if(!$isScheduled && $hasOtherSchedule && !$isSundayLocked && !$isGenerated)
+                                                @click.prevent="askConfirm('{{ addslashes($overlapWarning) }}', () => $wire.toggleScheduleDate('{{ $dateStr }}'))"
+                                            @else
+                                                wire:click="toggleScheduleDate('{{ $dateStr }}')"
+                                            @endif
                                             @disabled($isSundayLocked || $isGenerated)
+                                            @if($hasOtherSchedule) title="Also scheduled in: {{ $otherNames->implode(', ') }}" @endif
                                             class="h-16 rounded-xl border p-1.5 text-left transition flex flex-col justify-between cursor-pointer relative group
                                                    {{ $isToday ? 'ring-2 ring-amber-500 ' : '' }}
                                                    {{ $isSundayLocked ? 'bg-[#FAF6F3]/40 dark:bg-[#1A1412]/40 border-dashed border-[#E8DDD6]/60 dark:border-[#3D2F29]/60 opacity-40 cursor-not-allowed' :
                                                       ($status === 'generated' ? 'bg-emerald-600 border-emerald-700 text-white shadow-xs' :
-                                                      ($status === 'scheduled' ? 'bg-[#9E6B55] border-[#835440] text-white shadow-xs hover:bg-[#835440]' :
-                                                      'bg-white dark:bg-[#241C19] border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7] hover:border-[#9E6B55]')) }}">
+                                                      ($status === 'scheduled' ? ($hasOtherSchedule ? 'bg-[#9E6B55] border-rose-500 ring-2 ring-rose-400/60 text-white shadow-xs hover:bg-[#835440]' : 'bg-[#9E6B55] border-[#835440] text-white shadow-xs hover:bg-[#835440]') :
+                                                      ($hasOtherSchedule ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800 text-[#2C211C] dark:text-[#F5EDE7] hover:border-[#9E6B55]' : 'bg-white dark:bg-[#241C19] border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7] hover:border-[#9E6B55]'))) }}">
                                         
                                         <div class="flex items-center justify-between w-full">
                                             <span class="text-xs font-black {{ in_array($status, ['scheduled', 'generated']) ? 'text-white' : ($isSunday ? 'text-rose-500' : 'text-[#2C211C] dark:text-[#F5EDE7]') }}">
                                                 {{ $day }}
                                             </span>
-                                            @if($isToday)
-                                                <span class="text-[9px] font-black uppercase px-1 rounded-sm {{ in_array($status, ['scheduled', 'generated']) ? 'bg-black/30 text-amber-200' : 'bg-amber-100 text-amber-800' }}">Today</span>
-                                            @endif
+                                            <div class="flex items-center gap-1">
+                                                @if($hasOtherSchedule && !$isSundayLocked)
+                                                    <span class="text-[9px] font-black px-1 rounded-sm {{ in_array($status, ['scheduled', 'generated']) ? 'bg-rose-600 text-white' : 'bg-amber-200 text-amber-900' }}" title="Also in: {{ $otherNames->implode(', ') }}">
+                                                        ⚠️
+                                                    </span>
+                                                @endif
+                                                @if($isToday)
+                                                    <span class="text-[9px] font-black uppercase px-1 rounded-sm {{ in_array($status, ['scheduled', 'generated']) ? 'bg-black/30 text-amber-200' : 'bg-amber-100 text-amber-800' }}">Today</span>
+                                                @endif
+                                            </div>
                                         </div>
 
                                         <div class="text-[10px] font-bold leading-tight truncate">
