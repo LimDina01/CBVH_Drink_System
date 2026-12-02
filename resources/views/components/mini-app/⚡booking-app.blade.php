@@ -979,16 +979,16 @@ new class extends Component
                             <div @if($isAvailable) wire:click="selectDrink({{ $drink->id }})" @endif
                                  class="{{ $isAvailable ? 'cursor-pointer hover:border-[#9E6B55] active:scale-[0.97]' : 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-[#1E1715]' }} bg-white dark:bg-[#241C19] p-4 rounded-2xl border {{ $selectedDrinkId === $drink->id ? 'border-[#9E6B55] ring-2 ring-[#9E6B55]/20' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }} transition-all duration-150 shadow-[0_2px_12px_rgba(158,107,85,0.05)] flex flex-col justify-between group">
                                 <div>
-                                    <div class="flex items-center justify-between mb-3">
-                                        <div class="w-9 h-9 rounded-xl bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#4A3830] flex items-center justify-center text-lg overflow-hidden shrink-0">
+                                    <div class="relative mb-3">
+                                        <div class="w-full h-28 sm:h-32 rounded-xl bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#4A3830] flex items-center justify-center text-4xl overflow-hidden">
                                             @if($drink->display_image)
-                                                <img src="{{ $drink->display_image }}" alt="{{ $drink->name }}" class="w-full h-full object-cover" />
+                                                <img src="{{ $drink->display_image }}" alt="{{ $drink->name }}" class="w-full h-full object-contain p-1.5" />
                                             @else
                                                 <span>{{ $drink->display_icon }}</span>
                                             @endif
                                         </div>
                                         @if(!$isAvailable)
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs">
                                                 {{ __('cbvh.out_of_stock') }}
                                             </span>
                                         @endif
