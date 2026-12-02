@@ -876,7 +876,7 @@ new class extends Component
                         $qty = $group->sum('quantity');
                         return "{$qty}x {$baseName}";
                     })
-                    ->implode(' | ');
+                    ->implode("\n");
 
                 fputcsv($handle, [
                     $order->id,

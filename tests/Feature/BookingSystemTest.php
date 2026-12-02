@@ -2588,4 +2588,36 @@ class BookingSystemTest extends TestCase
             'department' => 'Commercial',
         ]);
     }
+
+    public function test_export_csv_puts_each_drink_on_its_own_line(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $room = Room::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Showroom'], ['floor' => 'Ground Floor', 'capacity' => 10, 'is_active' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+        $staff = User::factory()->create(['role' => 'employee', 'branch_id' => $hq->id]);
+        $d1 = DrinkItem::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Samrong Basil Seeds'], ['category' => 'Tea', 'is_available' => true]);
+        $d2 = DrinkItem::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Milk Coffee'], ['category' => 'Coffee', 'is_available' => true]);
+
+        $order = DrinkOrder::create([
+            'user_id' => $staff->id,
+            'branch_id' => $hq->id,
+            'room_id' => $room->id,
+            'order_type' => 'instant',
+            'people_count' => 3,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $order->items()->create(['drink_item_id' => $d1->id, 'drink_name_snapshot' => $d1->name, 'quantity' => 2]);
+        $order->items()->create(['drink_item_id' => $d2->id, 'drink_name_snapshot' => $d2->name, 'quantity' => 1]);
+
+        $res = Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->call('exportCsv')
+            ->assertFileDownloaded();
+
+        $downloadContent = $res->effects['download']['content'] ?? '';
+        $decoded = base64_decode($downloadContent);
+        $this->assertStringContainsString("\"2x Samrong Basil Seeds\n1x Milk Coffee\"", $decoded);
+        $this->assertStringNotContainsString('2x Samrong Basil Seeds | 1x Milk Coffee', $decoded);
+    }
 }
