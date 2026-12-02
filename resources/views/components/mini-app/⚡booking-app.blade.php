@@ -973,33 +973,40 @@ new class extends Component
                         <span class="text-[11px] font-medium text-[#9E6B55] dark:text-[#E8CFC1]">{{ __('cbvh.tap_to_customize') }}</span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-2.5">
                         @foreach($drinks as $drink)
                             @php $isAvailable = (bool) $drink->is_available; @endphp
                             <div @if($isAvailable) wire:click="selectDrink({{ $drink->id }})" @endif
-                                 class="{{ $isAvailable ? 'cursor-pointer hover:border-[#9E6B55] active:scale-[0.97]' : 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-[#1E1715]' }} bg-white dark:bg-[#241C19] p-4 rounded-2xl border {{ $selectedDrinkId === $drink->id ? 'border-[#9E6B55] ring-2 ring-[#9E6B55]/20' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }} transition-all duration-150 shadow-[0_2px_12px_rgba(158,107,85,0.05)] flex flex-col justify-between group">
-                                <div>
-                                    <div class="relative mb-3">
-                                        <div class="w-full h-28 sm:h-32 rounded-xl bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#4A3830] flex items-center justify-center text-4xl overflow-hidden">
-                                            @if($drink->display_image)
-                                                <img src="{{ $drink->display_image }}" alt="{{ $drink->name }}" class="w-full h-full object-contain p-1.5" />
-                                            @else
-                                                <span>{{ $drink->display_icon }}</span>
-                                            @endif
-                                        </div>
-                                        @if(!$isAvailable)
-                                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs">
+                                 class="{{ $isAvailable ? 'cursor-pointer hover:border-[#9E6B55] active:scale-[0.98]' : 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-[#1E1715]' }} bg-white dark:bg-[#241C19] p-3.5 rounded-2xl border {{ $selectedDrinkId === $drink->id ? 'border-[#9E6B55] ring-2 ring-[#9E6B55]/20' : 'border-[#E8DDD6] dark:border-[#3D2F29]' }} transition-all duration-150 shadow-[0_2px_12px_rgba(158,107,85,0.05)] flex items-center justify-between gap-3.5 group">
+                                <div class="flex-1 min-w-0 space-y-1">
+                                    <div class="font-bold text-sm text-[#2C211C] dark:text-[#F5EDE7] leading-snug">{{ $drink->display_name }}</div>
+                                    @if($drink->display_description)
+                                        <p class="text-xs text-[#7C6A60] dark:text-[#BBA79D] line-clamp-2 leading-relaxed">{{ $drink->display_description }}</p>
+                                    @endif
+                                    <div class="pt-1">
+                                        @if($isAvailable)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5EDE7] dark:bg-[#3A2C26] text-[#835440] dark:text-[#E8CFC1] group-hover:bg-[#9E6B55] group-hover:text-white transition">
+                                                {{ __('cbvh.customize') }}
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
                                                 {{ __('cbvh.out_of_stock') }}
                                             </span>
                                         @endif
                                     </div>
-                                    <div class="font-bold text-sm text-[#2C211C] dark:text-[#F5EDE7] leading-snug">{{ $drink->display_name }}</div>
-                                    <p class="text-[11px] text-[#7C6A60] dark:text-[#BBA79D] mt-1 line-clamp-2 leading-relaxed">{{ $drink->display_description }}</p>
                                 </div>
-                                <div class="mt-4">
-                                    <span class="inline-flex items-center justify-center w-full py-1.5 rounded-xl text-[11px] font-bold {{ $isAvailable ? 'bg-[#F5EDE7] dark:bg-[#3A2C26] text-[#835440] dark:text-[#E8CFC1] group-hover:bg-[#9E6B55] group-hover:text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-500' }} transition">
-                                        {{ $isAvailable ? __('cbvh.customize') : __('cbvh.out_of_stock') }}
-                                    </span>
+
+                                <div class="relative shrink-0">
+                                    <div class="w-24 h-24 rounded-2xl bg-[#FAF6F3] dark:bg-[#3A2C26] border border-[#E8DDD6] dark:border-[#4A3830] flex items-center justify-center text-4xl overflow-hidden">
+                                        @if($drink->display_image)
+                                            <img src="{{ $drink->display_image }}" alt="{{ $drink->name }}" class="w-full h-full object-contain p-1.5" />
+                                        @else
+                                            <span>{{ $drink->display_icon }}</span>
+                                        @endif
+                                    </div>
+                                    @if($isAvailable)
+                                        <span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white dark:bg-[#241C19] border border-[#E8DDD6] dark:border-[#4A3830] shadow-sm flex items-center justify-center text-base font-bold text-[#2C211C] dark:text-[#F5EDE7] group-hover:bg-[#9E6B55] group-hover:text-white group-hover:border-[#9E6B55] transition">+</span>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
