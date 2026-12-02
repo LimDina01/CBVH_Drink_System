@@ -863,8 +863,9 @@ new class extends Component
                 'Room / Location',
                 'Requester',
                 'People Count',
-                'Total Cups',
-                'Drinks Summary',
+                'Drink Item',
+                'Cups',
+                'Order Total Cups',
                 'Notes',
                 'Reference Attachment',
                 'Target / Meeting Time',
@@ -875,35 +876,43 @@ new class extends Component
             ]);
 
             foreach ($orders as $order) {
-                // Group drinks by clean base name (e.g. Hot Latte + Iced Latte => Latte) without sugar/ice clutter
-                $drinksList = $order->items
+                $orderTotalCups = (int) $order->items->sum('quantity');
+                // Group drinks by clean base name (e.g. Hot Latte + Iced Latte => Latte) and output 1 row per drink for easy Excel filtering & SUM
+                $groupedDrinks = $order->items
                     ->groupBy(fn($it) => \App\Support\CbvhLocale::toBaseDrinkName($it->drinkItem?->name ?? $it->drink_name_snapshot))
-                    ->map(function ($group, $baseName) {
-                        $qty = $group->sum('quantity');
-                        return "{$qty}x {$baseName}";
-                    })
-                    ->implode("\n");
+                    ->map(fn($group, $baseName) => [
+                        'name' => $baseName,
+                        'qty' => (int) $group->sum('quantity'),
+                    ])
+                    ->values();
 
-                fputcsv($handle, [
-                    $order->id,
-                    strtoupper($order->order_type),
-                    $order->parent_order_id ?? '',
-                    $order->extend_reason ?? '',
-                    strtoupper($order->status),
-                    $order->branch?->name ?? '',
-                    $order->room?->name ?? '',
-                    $order->user?->name ?? '',
-                    $order->people_count,
-                    $order->items->sum('quantity'),
-                    $drinksList,
-                    $order->notes ?? '',
-                    $order->attachment_name ?? '',
-                    $order->delivery_time?->format('Y-m-d H:i') ?? '',
-                    $order->created_at?->format('Y-m-d H:i') ?? '',
-                    $order->in_delivery_at?->format('Y-m-d H:i') ?? '',
-                    $order->completed_at?->format('Y-m-d H:i') ?? '',
-                    $order->auto_completed ? 'YES' : 'NO',
-                ]);
+                if ($groupedDrinks->isEmpty()) {
+                    $groupedDrinks = collect([['name' => '', 'qty' => 0]]);
+                }
+
+                foreach ($groupedDrinks as $drinkRow) {
+                    fputcsv($handle, [
+                        $order->id,
+                        strtoupper($order->order_type),
+                        $order->parent_order_id ?? '',
+                        $order->extend_reason ?? '',
+                        strtoupper($order->status),
+                        $order->branch?->name ?? '',
+                        $order->room?->name ?? '',
+                        $order->user?->name ?? '',
+                        $order->people_count,
+                        $drinkRow['name'],
+                        $drinkRow['qty'],
+                        $orderTotalCups,
+                        $order->notes ?? '',
+                        $order->attachment_name ?? '',
+                        $order->delivery_time?->format('Y-m-d H:i') ?? '',
+                        $order->created_at?->format('Y-m-d H:i') ?? '',
+                        $order->in_delivery_at?->format('Y-m-d H:i') ?? '',
+                        $order->completed_at?->format('Y-m-d H:i') ?? '',
+                        $order->auto_completed ? 'YES' : 'NO',
+                    ]);
+                }
             }
 
             fclose($handle);

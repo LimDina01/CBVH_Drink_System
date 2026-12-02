@@ -2617,7 +2617,10 @@ class BookingSystemTest extends TestCase
 
         $downloadContent = $res->effects['download']['content'] ?? '';
         $decoded = base64_decode($downloadContent);
-        $this->assertStringContainsString("\"2x Samrong Basil Seeds\n1x Milk Coffee\"", $decoded);
+        $lines = array_values(array_filter(explode("\n", trim(str_replace("\r\n", "\n", $decoded)))));
+        $this->assertGreaterThanOrEqual(3, count($lines));
+        $this->assertStringContainsString('"Samrong Basil Seeds",2,3', $decoded);
+        $this->assertStringContainsString('"Milk Coffee",1,3', $decoded);
         $this->assertStringNotContainsString('2x Samrong Basil Seeds | 1x Milk Coffee', $decoded);
     }
 
