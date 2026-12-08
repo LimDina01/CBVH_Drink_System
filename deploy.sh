@@ -44,9 +44,13 @@ sudo chmod 666 database/database.sqlite* 2>/dev/null || true
 sudo systemctl reload php8.5-fpm || sudo systemctl reload php8.4-fpm || sudo systemctl reload php8.3-fpm || sudo systemctl reload php-fpm || true
 
 # 9. Ensure Laravel scheduler cron is installed (idempotent)
+#    Keeps every other crontab line; replaces any older schedule:run line for this app dir.
 APP_DIR="$(pwd)"
-CRON_LINE="* * * * * cd ${APP_DIR} && php artisan schedule:run >> /dev/null 2>&1"
-(crontab -l 2>/dev/null | grep -v "artisan schedule:run"; echo "${CRON_LINE}") | crontab - || true
+PHP_BIN="$(command -v php || echo php)"
+CRON_LINE="* * * * * cd ${APP_DIR} && ${PHP_BIN} artisan schedule:run >> /dev/null 2>&1"
+if command -v crontab >/dev/null 2>&1; then
+    (crontab -l 2>/dev/null | awk -v d="cd ${APP_DIR} &&" '!(index($0, d) && index($0, "artisan schedule:run"))'; echo "${CRON_LINE}") | crontab - || true
+fi
 
 echo "✅ Deployment completed successfully!"
 

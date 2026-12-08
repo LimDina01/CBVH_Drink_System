@@ -2671,7 +2671,7 @@ class BookingSystemTest extends TestCase
             'services.telegram.webhook_secret' => 'my-secret-123',
         ]);
 
-        app(\App\Services\TelegramService::class)->setWebhook('https://example.com/telegram/webhook');
+        app(TelegramService::class)->setWebhook('https://example.com/telegram/webhook');
 
         Http::assertSent(function ($request) {
             return str_contains($request->url(), '/setWebhook')
