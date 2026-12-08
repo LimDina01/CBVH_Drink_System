@@ -60,9 +60,13 @@ class TelegramService
         }
 
         try {
-            $response = $this->httpClient()->post("{$this->apiUrl}/setWebhook", [
-                'url' => $url,
-            ]);
+            $payload = ['url' => $url];
+            $secret = config('services.telegram.webhook_secret');
+            if (! empty($secret)) {
+                $payload['secret_token'] = $secret;
+            }
+
+            $response = $this->httpClient()->post("{$this->apiUrl}/setWebhook", $payload);
 
             return $response->json();
         } catch (\Exception $e) {

@@ -2652,4 +2652,31 @@ class BookingSystemTest extends TestCase
             ->call('setStatusPreset', 'all')
             ->assertViewHas('totalOrders', 4);
     }
+
+    public function test_cancelling_nonexistent_order_does_not_crash_and_webhook_sends_secret(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $staff = User::factory()->create(['role' => 'employee', 'branch_id' => $hq->id]);
+
+        Livewire::actingAs($staff)
+            ->test('mini-app.booking-app')
+            ->call('cancelMeetingOrder', 999999)
+            ->assertSet('flashType', 'error');
+
+        Http::fake([
+            'api.telegram.org/*' => Http::response(['ok' => true, 'result' => true], 200),
+        ]);
+        config([
+            'services.telegram.bot_token' => 'test-token',
+            'services.telegram.webhook_secret' => 'my-secret-123',
+        ]);
+
+        app(\App\Services\TelegramService::class)->setWebhook('https://example.com/telegram/webhook');
+
+        Http::assertSent(function ($request) {
+            return str_contains($request->url(), '/setWebhook')
+                && ($request['url'] ?? null) === 'https://example.com/telegram/webhook'
+                && ($request['secret_token'] ?? null) === 'my-secret-123';
+        });
+    }
 }

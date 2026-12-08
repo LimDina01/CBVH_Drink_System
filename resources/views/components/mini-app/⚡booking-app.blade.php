@@ -377,10 +377,14 @@ new class extends Component
                 ->lockForUpdate()
                 ->first();
 
+            if (! $order) {
+                return null;
+            }
+
             $isCancellableType = $order->order_type === 'meeting'
                 || ($order->order_type === 'instant' && ! is_null($order->delivery_time));
 
-            if (! $order || ! $isCancellableType || $order->status !== 'approved') {
+            if (! $isCancellableType || $order->status !== 'approved') {
                 return null;
             }
 
