@@ -2167,10 +2167,10 @@ new class extends Component
                 </table>
 
                 <!-- Pagination Links & Per-Page Controls -->
-                <div class="p-4 border-t border-[#FAF6F3] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center space-x-2 text-xs text-[#7C6A60]">
+                <div class="p-4 border-t border-[#FAF6F3] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-2 text-xs text-[#7C6A60] whitespace-nowrap shrink-0">
                         <span>{{ __('cbvh.show') }}</span>
-                        <select wire:model.live="perPage" class="text-xs py-1 px-2.5 rounded-lg border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-bold text-[#2C211C] dark:text-[#F5EDE7]">
+                        <select wire:model.live="perPage" class="w-auto text-xs py-1 px-2.5 rounded-lg border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-bold text-[#2C211C] dark:text-[#F5EDE7]">
                             <option value="15">15</option>
                             <option value="30">30</option>
                             <option value="50">50</option>
@@ -2180,7 +2180,7 @@ new class extends Component
                     </div>
 
                     @if($orders->hasPages())
-                        <div class="scale-90 sm:scale-100 origin-right">
+                        <div class="flex-1 min-w-[260px] [&_p]:mr-4">
                             {{ $orders->links() }}
                         </div>
                     @endif
