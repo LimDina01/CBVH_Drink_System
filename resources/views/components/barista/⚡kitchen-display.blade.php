@@ -23,6 +23,14 @@ new class extends Component
         return 'barista_dismissed_cancelled_' . (Auth::id() ?? 0);
     }
 
+    public function boot(): void
+    {
+        $user = Auth::user()?->fresh();
+        if (! $user || $user->is_active === false || ! $user->isBarista()) {
+            abort(403, 'You do not have permission to access this screen.');
+        }
+    }
+
     public function mount()
     {
         $this->lastKnownOrderId = (int) (DrinkOrder::max('id') ?? 0);

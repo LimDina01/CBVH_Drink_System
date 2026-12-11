@@ -5,6 +5,7 @@ use App\Models\User;
 use App\Services\TelegramService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 new class extends Component
 {
@@ -25,6 +26,10 @@ new class extends Component
         $user = app(TelegramService::class)->resolveUserFromInitData($initData);
 
         if ($user) {
+            if ($user->is_active === false) {
+                $this->errorMessage = 'This account has been deactivated. Please contact Admin.';
+                return;
+            }
             Auth::login($user, remember: true);
             session()->regenerate();
             $this->redirectAfterLogin($user->role);
@@ -42,14 +47,29 @@ new class extends Component
             return;
         }
 
+        $throttleKey = 'login:' . strtolower($input) . '|' . request()->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            $this->errorMessage = "Too many login attempts. Please try again in {$seconds} seconds.";
+            return;
+        }
+
         $user = User::whereRaw('LOWER(employee_id) = ?', [strtolower($input)])
             ->orWhereRaw('LOWER(email) = ?', [strtolower($input)])
             ->first();
 
         if (!$user || !Hash::check($this->password, $user->password)) {
+            RateLimiter::hit($throttleKey, 60);
             $this->errorMessage = __('cbvh.invalid_credentials');
             return;
         }
+
+        if ($user->is_active === false) {
+            $this->errorMessage = 'This account has been deactivated. Please contact Admin.';
+            return;
+        }
+
+        RateLimiter::clear($throttleKey);
 
         // Single-Device Lock: If user is ALREADY bound to another Telegram account, reject unauthorized hijacking
         if (!empty($this->telegramInitData) && !empty($user->telegram_chat_id)) {

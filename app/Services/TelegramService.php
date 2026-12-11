@@ -196,8 +196,8 @@ class TelegramService
             return;
         }
 
-        $empId = $user->employee_id ?: $user->name;
-        $usernameInfo = $attemptedUsername ? " (@{$attemptedUsername})" : '';
+        $empId = e($user->employee_id ?: $user->name);
+        $usernameInfo = $attemptedUsername ? ' (@'.e($attemptedUsername).')' : '';
         $message = "🚨 <b>CBVH Security Alert</b>\n\n"
                  ."Someone attempted to sign in to your staff account (<b>{$empId}</b>) using another Telegram account{$usernameInfo}.\n\n"
                  ."🔒 <b>Action Taken:</b> The sign-in was blocked because your account is securely locked to this device.\n\n"
@@ -339,10 +339,10 @@ class TelegramService
                 default => '📅 MEETING DRINK',
             };
 
-            $when = $order->delivery_time ? $order->delivery_time->format('d/M/Y, h:i A') : 'ASAP';
-            $branchName = $order->branch?->name ?? 'HQ';
-            $location = $order->room?->name ?? ($order->location_detail ?: 'Main Area');
-            $requesterName = $order->user?->name ?? 'Staff';
+            $when = e($order->delivery_time ? $order->delivery_time->format('d/M/Y, h:i A') : 'ASAP');
+            $branchName = e($order->branch?->name ?? 'HQ');
+            $location = e($order->room?->name ?? ($order->location_detail ?: 'Main Area'));
+            $requesterName = e($order->user?->name ?? 'Staff');
 
             $text = "🔔 <b>{$typeBadge} — Order #{$order->id}</b>\n\n"
                   ."<b>Branch:</b> {$branchName}\n"
@@ -351,18 +351,18 @@ class TelegramService
                   ."<b>Target Time:</b> {$when}\n";
 
             if ($order->extend_reason) {
-                $text .= '<b>Reason:</b> '.ucfirst(str_replace('_', ' ', $order->extend_reason))."\n";
+                $text .= '<b>Reason:</b> '.e(ucfirst(str_replace('_', ' ', $order->extend_reason)))."\n";
             }
 
             $text .= "\n<b>Items:</b>\n";
             foreach ($order->items as $item) {
-                $opts = $this->formatDrinkOptions($item->selected_options);
-                $drinkName = $item->drinkItem?->name ?? $item->drink_name_snapshot ?? 'Drink';
+                $opts = e($this->formatDrinkOptions($item->selected_options));
+                $drinkName = e($item->drinkItem?->name ?? $item->drink_name_snapshot ?? 'Drink');
                 $text .= "• {$item->quantity}x <b>{$drinkName}</b>{$opts}\n";
             }
 
             if ($order->notes) {
-                $text .= "\n<b>Notes:</b> {$order->notes}\n";
+                $text .= "\n<b>Notes:</b> ".e($order->notes)."\n";
             }
 
             $keyboard = [
@@ -395,7 +395,7 @@ class TelegramService
                 $appUrl = 'https://drinks.cbvh66.com';
             }
 
-            $roomName = $order->room?->name ?? ($order->location_detail ?: 'CBVH Office');
+            $roomName = e($order->room?->name ?? ($order->location_detail ?: 'CBVH Office'));
             $isBranch = $order->branch && ! $order->branch->is_hq;
             $minsText = $isBranch ? '30 minutes' : '10 minutes';
 
@@ -435,14 +435,15 @@ class TelegramService
                 default => '⚡ Quick Drink',
             };
 
-            $branchName = $order->branch?->name ?? 'CBVH';
-            $roomName = $order->room?->name ?? ($order->location_detail ?: 'Office');
-            $whoCancelled = $cancelledBy ? $cancelledBy->name : ($order->user?->name ?? 'Staff');
+            $branchName = e($order->branch?->name ?? 'CBVH');
+            $roomName = e($order->room?->name ?? ($order->location_detail ?: 'Office'));
+            $requesterName = e($order->user?->name ?? 'Staff');
+            $whoCancelled = e($cancelledBy ? $cancelledBy->name : ($order->user?->name ?? 'Staff'));
 
             $text = "❌ <b>ORDER CANCELLED (#{$order->id})</b>\n\n"
                   ."<b>Type:</b> {$typeLabel}\n"
                   ."<b>Location:</b> {$branchName} — {$roomName}\n"
-                  ."<b>Requester:</b> {$order->user?->name}\n"
+                  ."<b>Requester:</b> {$requesterName}\n"
                   ."<b>Cancelled By:</b> {$whoCancelled}\n";
 
             if ($order->delivery_time) {
@@ -451,7 +452,7 @@ class TelegramService
 
             $text .= "\n<b>Items:</b>\n";
             foreach ($order->items as $item) {
-                $drinkName = $item->drinkItem?->name ?? $item->drink_name_snapshot ?? 'Drink';
+                $drinkName = e($item->drinkItem?->name ?? $item->drink_name_snapshot ?? 'Drink');
                 $text .= "• {$item->quantity}x {$drinkName}\n";
             }
 
@@ -476,7 +477,7 @@ class TelegramService
                 return;
             }
 
-            $byName = $cancelledBy?->name ?? 'Admin';
+            $byName = e($cancelledBy?->name ?? 'Admin');
             $text = "❌ <b>Drink Order #{$order->id} Cancelled</b>\n\n"
                   ."Cancelled by Admin ({$byName}).\n"
                   .'If your meeting moved to a new time or room, please place a new order in the Mini App.';

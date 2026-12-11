@@ -2491,6 +2491,7 @@ class BookingSystemTest extends TestCase
 
         // Configure Schedule 1 (e.g., Mon-Fri 10 cups)
         $component->set('scheduleTitle', 'Mon-Fri 10 Cups')
+            ->set('scheduleIsActive', true)
             ->set('scheduleRoomId', $room->id)
             ->set('scheduleItems', [[
                 'id' => null,
@@ -2678,5 +2679,100 @@ class BookingSystemTest extends TestCase
                 && ($request['url'] ?? null) === 'https://example.com/telegram/webhook'
                 && ($request['secret_token'] ?? null) === 'my-secret-123';
         });
+    }
+
+    public function test_audit_security_and_validation_fixes(): void
+    {
+        $hq = Branch::firstOrCreate(['code' => 'HQ'], ['name' => 'HQ', 'is_hq' => true, 'is_active' => true]);
+        $room = Room::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Room A & B'], ['floor' => '1F', 'capacity' => 10, 'is_active' => true]);
+        $drink = DrinkItem::firstOrCreate(['branch_id' => $hq->id, 'name' => 'Tea & Coffee'], ['category' => 'Coffee', 'is_available' => true]);
+        $admin = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+        $barista = User::factory()->create(['role' => 'barista', 'branch_id' => $hq->id, 'telegram_chat_id' => '999888']);
+        $staff = User::factory()->create(['role' => 'employee', 'branch_id' => $hq->id, 'employee_id' => 'EMP-LOCK-1', 'password' => bcrypt('secret123')]);
+
+        // 1. Telegram HTML escaping for < and &
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+        config(['services.telegram.bot_token' => 'test-token']);
+        $order = DrinkOrder::create([
+            'user_id' => $staff->id,
+            'branch_id' => $hq->id,
+            'room_id' => $room->id,
+            'order_type' => 'instant',
+            'people_count' => 1,
+            'notes' => 'less sugar <3 & extra cup',
+            'status' => 'approved',
+        ]);
+        $order->items()->create(['drink_item_id' => $drink->id, 'drink_name_snapshot' => $drink->name, 'quantity' => 1]);
+        app(\App\Services\TelegramService::class)->notifyBaristaForDrinkOrder($order);
+
+        Http::assertSent(function ($req) {
+            $text = $req['text'] ?? '';
+            return str_contains($req->url(), '/sendMessage')
+                && str_contains($text, 'less sugar &lt;3 &amp; extra cup')
+                && str_contains($text, 'Room A &amp; B')
+                && str_contains($text, 'Tea &amp; Coffee');
+        });
+
+        // 2. Deactivating staff blocks login
+        Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->call('toggleUserActive', $staff->id);
+        $this->assertFalse($staff->fresh()->is_active);
+
+        Livewire::test('auth.login-page')
+            ->set('loginId', 'EMP-LOCK-1')
+            ->set('password', 'secret123')
+            ->call('login')
+            ->assertSet('errorMessage', 'This account has been deactivated. Please contact Admin.');
+
+        // Reactivate staff and test login rate limiter (5 failed attempts -> blocked on 6th)
+        $staff->update(['is_active' => true]);
+        for ($i = 0; $i < 5; $i++) {
+            Livewire::test('auth.login-page')
+                ->set('loginId', 'EMP-LOCK-1')
+                ->set('password', 'wrongpass')
+                ->call('login');
+        }
+        $rateLimited = Livewire::test('auth.login-page')
+            ->set('loginId', 'EMP-LOCK-1')
+            ->set('password', 'secret123')
+            ->call('login');
+        $this->assertStringContainsString('Too many login attempts', (string) $rateLimited->get('errorMessage'));
+
+        // 3. Tampered orderType, quantity > 99, and far-future meetingDate rejected
+        $mini = Livewire::actingAs($staff)
+            ->test('mini-app.booking-app')
+            ->set('selectedBranchId', $hq->id)
+            ->set('selectedRoomId', $room->id)
+            ->set('drinkCart', [['drink_id' => $drink->id, 'name' => $drink->name, 'quantity' => 5000, 'options' => []]])
+            ->call('submitDrinkOrder')
+            ->assertSet('flashType', 'error');
+
+        $mini->set('drinkCart', [['drink_id' => $drink->id, 'name' => $drink->name, 'quantity' => 1, 'options' => []]])
+            ->set('orderType', 'recurring')
+            ->call('submitDrinkOrder')
+            ->assertSet('flashType', 'error');
+
+        $mini->set('orderType', 'meeting')
+            ->set('meetingDate', '2999-01-01')
+            ->set('meetingClock', '10:00')
+            ->call('submitDrinkOrder')
+            ->assertSet('flashType', 'error');
+
+        // 4. CSV formula injection sanitization
+        $order->update(['notes' => '=CMD|calc']);
+        $csvRes = Livewire::actingAs($admin)
+            ->test('admin.approval-portal')
+            ->call('exportCsv')
+            ->assertFileDownloaded();
+        $decoded = base64_decode($csvRes->effects['download']['content'] ?? '');
+        $this->assertStringContainsString("'=CMD|calc", $decoded);
+
+        // 5. Demoted admin blocked on open Livewire component
+        $demoted = User::factory()->create(['role' => 'admin', 'branch_id' => $hq->id]);
+        $demoted->update(['role' => 'employee']);
+        Livewire::actingAs($demoted)
+            ->test('admin.approval-portal')
+            ->assertStatus(403);
     }
 }

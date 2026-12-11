@@ -14,10 +14,20 @@ use App\Services\TelegramService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 new class extends Component
 {
     use WithFileUploads;
+
+    public function boot(): void
+    {
+        $user = Auth::user()?->fresh();
+        if ($user && $user->is_active === false) {
+            Auth::logout();
+            abort(403, 'Your account has been deactivated.');
+        }
+    }
 
     #[Url(as: 'tab')]
     public $activeTab = 'drinks'; // 'drinks', 'history'
@@ -448,9 +458,11 @@ new class extends Component
         foreach ($this->drinkCart as $item) {
             $drinkId = $item['drink_id'] ?? null;
             $qty = (int) ($item['quantity'] ?? 0);
-            if (!$drinkId || $qty < 1 || !$validDrinks->has($drinkId)) {
+            if (!$drinkId || $qty < 1 || $qty > 99 || !$validDrinks->has($drinkId)) {
                 $itemName = $item['name'] ?? 'Selected drink';
-                $this->flashMessage = "{$itemName} is no longer available for this branch. Please remove it from your tray.";
+                $this->flashMessage = $qty > 99
+                    ? 'Maximum 99 cups per drink item.'
+                    : "{$itemName} is no longer available for this branch. Please remove it from your tray.";
                 $this->flashType = 'error';
                 return;
             }
@@ -459,7 +471,19 @@ new class extends Component
         $isExtend = !empty($this->extendingOrderId);
         $finalOrderType = $isExtend ? 'extend' : $this->orderType;
 
+        if (!in_array($finalOrderType, ['instant', 'meeting', 'extend'], true)) {
+            $this->flashMessage = 'Invalid order type selected.';
+            $this->flashType = 'error';
+            return;
+        }
+
         if ($isExtend) {
+            if (!in_array($this->extendReason, ['spilled', 'extra_guests', 'additional'], true)) {
+                $this->flashMessage = 'Please select a valid reason.';
+                $this->flashType = 'error';
+                return;
+            }
+
             $parent = DrinkOrder::with('items')
                 ->where('id', $this->extendingOrderId)
                 ->where('user_id', $effectiveUserId)
@@ -526,7 +550,16 @@ new class extends Component
             }
         } elseif ($finalOrderType === 'meeting') {
             $minDate = $this->getMinMeetingDate();
-            if (!$this->meetingDate || $this->meetingDate < $minDate) {
+            $maxDate = Carbon::today()->addYear()->toDateString();
+            $parsedMeetingDate = null;
+            if (is_string($this->meetingDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->meetingDate)) {
+                [$yy, $mm, $dd] = array_map('intval', explode('-', $this->meetingDate));
+                if (checkdate($mm, $dd, $yy)) {
+                    $parsedMeetingDate = Carbon::createFromDate($yy, $mm, $dd);
+                }
+            }
+
+            if (!$parsedMeetingDate || $this->meetingDate < $minDate || $this->meetingDate > $maxDate) {
                 $formattedMinDate = \App\Support\CbvhLocale::formatDate(Carbon::parse($minDate));
                 $this->flashMessage = __('cbvh.meeting_advance_rule') . " ({$formattedMinDate})";
                 $this->flashType = 'error';
@@ -548,9 +581,6 @@ new class extends Component
 
             $waitMinutes = null;
             $deliveryTime = Carbon::parse("{$this->meetingDate} {$clockHm}");
-        } else {
-            $waitMinutes = max(2, $totalCups * 2);
-            $deliveryTime = Carbon::now()->addMinutes($waitMinutes);
         }
 
         $attachmentPath = null;
@@ -940,9 +970,13 @@ new class extends Component
                                 <div class="grid grid-cols-12 gap-2">
                                     <div class="col-span-7 min-w-0">
                                         @php
-                                            $selectedDateDisplay = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $meetingDate)
-                                                ? \App\Support\CbvhLocale::formatDate(\Carbon\Carbon::parse($meetingDate))
-                                                : '—';
+                                            $selectedDateDisplay = '—';
+                                            if (is_string($meetingDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $meetingDate)) {
+                                                [$yy, $mm, $dd] = array_map('intval', explode('-', $meetingDate));
+                                                if (checkdate($mm, $dd, $yy)) {
+                                                    $selectedDateDisplay = \App\Support\CbvhLocale::formatDate(\Carbon\Carbon::createFromDate($yy, $mm, $dd));
+                                                }
+                                            }
                                         @endphp
                                         <div class="relative w-full text-xs bg-[#FAF6F3] dark:bg-[#1A1412] border border-[#E8DDD6] dark:border-[#3D2F29] text-[#2C211C] dark:text-[#F5EDE7] rounded-xl px-3 py-2.5 font-semibold flex items-center justify-between focus-within:border-[#9E6B55]">
                                             <span class="truncate">{{ $selectedDateDisplay }}</span>

@@ -60,10 +60,11 @@ class TelegramWebhookController extends Controller
             $webAppUrl = config('services.telegram.webapp_url', env('TELEGRAM_WEBAPP_URL', 'http://localhost:8000'));
 
             if ($user) {
-                $branchName = $user->branch?->name ?? 'HQ';
-                $welcome = "👋 <b>Welcome back, {$user->name}!</b>\n\n"
+                $branchName = e($user->branch?->name ?? 'HQ');
+                $safeName = e($user->name);
+                $welcome = "👋 <b>Welcome back, {$safeName}!</b>\n\n"
                          ."<b>Branch:</b> {$branchName}\n"
-                         .'<b>Role:</b> '.strtoupper($user->role)."\n\n"
+                         .'<b>Role:</b> '.e(strtoupper($user->role))."\n\n"
                          .'Tap below to open CBVH Drink System:';
                 $btnLabel = '🚀 Open CBVH Drink System';
             } else {
@@ -93,8 +94,8 @@ class TelegramWebhookController extends Controller
 
         $username = $callback['from']['username'] ?? null;
         $actor = $this->telegram->findLinkedTelegramUser((string) $chatId, $username);
-        if (! $actor) {
-            $this->telegram->sendMessage($chatId, '🔒 Your Telegram account is not linked. Please open the Mini App and sign in first.');
+        if (! $actor || $actor->is_active === false) {
+            $this->telegram->sendMessage($chatId, '🔒 Your Telegram account is not active or not linked. Please contact Admin.');
 
             return;
         }

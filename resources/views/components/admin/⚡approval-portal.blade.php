@@ -15,7 +15,9 @@ use App\Models\RecurringScheduleDate;
 use App\Services\RecurringOrderService;
 use App\Services\TelegramService;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,6 +25,14 @@ new class extends Component
 {
     use WithPagination;
     use WithFileUploads;
+
+    public function boot(): void
+    {
+        $user = Auth::user()?->fresh();
+        if (! $user || $user->is_active === false || ! $user->isAdmin()) {
+            abort(403, 'You do not have permission to access this screen.');
+        }
+    }
 
     #[Url(as: 'tab')]
     public $activeSection = 'reports'; // 'reports', 'team', 'drinks'
@@ -446,6 +456,35 @@ new class extends Component
         if ($user && in_array($role, ['employee', 'barista', 'admin'])) {
             $user->update(['role' => $role]);
             $this->flashMessage = "Updated {$user->name} (" . strtoupper($role) . ").";
+            $this->flashType = 'success';
+        }
+    }
+
+    public function toggleUserActive(int $userId): void
+    {
+        if ((int) Auth::id() === $userId) {
+            $this->flashMessage = 'You cannot deactivate your own account.';
+            $this->flashType = 'error';
+            return;
+        }
+
+        $user = User::find($userId);
+        if (! $user) {
+            return;
+        }
+
+        $newState = ! ($user->is_active ?? true);
+        $user->update(['is_active' => $newState]);
+
+        if (! $newState) {
+            try {
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            } catch (\Throwable $e) {
+            }
+            $this->flashMessage = "Deactivated {$user->name}. They can no longer sign in or place orders.";
+            $this->flashType = 'info';
+        } else {
+            $this->flashMessage = "Reactivated {$user->name}.";
             $this->flashType = 'success';
         }
     }
@@ -881,6 +920,14 @@ new class extends Component
         return $query;
     }
 
+    protected function sanitizeCsvCell(mixed $value): mixed
+    {
+        if (is_string($value) && $value !== '' && preg_match('/^[=+\-@\t\r]/', $value)) {
+            return "'" . $value;
+        }
+        return $value;
+    }
+
     public function exportCsv()
     {
         $orders = $this->buildFilteredOrdersQuery()->get();
@@ -928,7 +975,7 @@ new class extends Component
                 }
 
                 foreach ($groupedDrinks as $drinkRow) {
-                    fputcsv($handle, [
+                    fputcsv($handle, array_map([$this, 'sanitizeCsvCell'], [
                         $order->id,
                         strtoupper($order->order_type),
                         $order->parent_order_id ?? '',
@@ -948,7 +995,7 @@ new class extends Component
                         $order->in_delivery_at?->format('Y-m-d H:i') ?? '',
                         $order->completed_at?->format('Y-m-d H:i') ?? '',
                         $order->auto_completed ? 'YES' : 'NO',
-                    ]);
+                    ]));
                 }
             }
 
@@ -1023,7 +1070,7 @@ new class extends Component
                 'title' => 'Daily Schedule Order',
                 'branch_id' => $hqBranch ? $hqBranch->id : 1,
                 'delivery_time' => '08:30',
-                'is_active' => true,
+                'is_active' => false,
                 'created_by' => auth()->id(),
             ]);
 
@@ -1037,8 +1084,6 @@ new class extends Component
                     'ice_level' => 'Normal Ice',
                 ]);
             }
-
-            app(RecurringOrderService::class)->prefillMonth($first, $this->calendarYear, $this->calendarMonth, false);
         }
 
         $this->loadRecurringSchedule($first->id);
@@ -1341,31 +1386,33 @@ new class extends Component
         $schedule = RecurringSchedule::find($this->scheduleId);
         if (!$schedule) return;
 
-        $schedule->update([
-            'title' => $this->scheduleTitle ?: 'Daily Schedule Order',
-            'branch_id' => $this->scheduleBranchId,
-            'room_id' => $this->scheduleRoomId,
-            'location_detail' => $this->scheduleLocationDetail,
-            'delivery_time' => $this->scheduleDeliveryTime ?: '08:30',
-            'is_active' => $this->scheduleIsActive,
-            'notes' => $this->scheduleNotes,
-        ]);
+        DB::transaction(function () use ($schedule) {
+            $schedule->update([
+                'title' => $this->scheduleTitle ?: 'Daily Schedule Order',
+                'branch_id' => $this->scheduleBranchId,
+                'room_id' => $this->scheduleRoomId,
+                'location_detail' => $this->scheduleLocationDetail,
+                'delivery_time' => $this->scheduleDeliveryTime ?: '08:30',
+                'is_active' => $this->scheduleIsActive,
+                'notes' => $this->scheduleNotes,
+            ]);
 
-        // Save items directly from the scheduleItems array
-        $schedule->items()->delete();
-        foreach ($this->scheduleItems as $it) {
-            $drinkId = $it['drink_item_id'] ?? null;
-            $qty = min(500, max(1, (int) ($it['quantity'] ?? 0)));
-            if ($drinkId && $qty > 0) {
-                RecurringScheduleItem::create([
-                    'recurring_schedule_id' => $schedule->id,
-                    'drink_item_id' => $drinkId,
-                    'quantity' => $qty,
-                    'sugar_level' => $it['sugar_level'] ?? 'Normal Sugar',
-                    'ice_level' => $it['ice_level'] ?? 'Normal Ice',
-                ]);
+            // Save items atomically from the scheduleItems array
+            $schedule->items()->delete();
+            foreach ($this->scheduleItems as $it) {
+                $drinkId = $it['drink_item_id'] ?? null;
+                $qty = min(500, max(1, (int) ($it['quantity'] ?? 0)));
+                if ($drinkId && $qty > 0 && DrinkItem::whereKey($drinkId)->exists()) {
+                    RecurringScheduleItem::create([
+                        'recurring_schedule_id' => $schedule->id,
+                        'drink_item_id' => $drinkId,
+                        'quantity' => $qty,
+                        'sugar_level' => $it['sugar_level'] ?? 'Normal Sugar',
+                        'ice_level' => $it['ice_level'] ?? 'Normal Ice',
+                    ]);
+                }
             }
-        }
+        });
 
         $this->syncScheduleItemsArray($schedule);
 
@@ -2256,6 +2303,9 @@ new class extends Component
                                     <div class="min-w-[180px]">
                                         <div class="font-bold text-[#2C211C] dark:text-[#F5EDE7] flex items-center space-x-1.5">
                                             <span>{{ $u->name }}</span>
+                                            @if($u->is_active === false)
+                                                <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[10px] font-bold">Inactive</span>
+                                            @endif
                                             @if($u->telegram_chat_id)
                                                 <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">{{ __('cbvh.telegram_linked') }}</span>
                                             @else
@@ -2300,6 +2350,14 @@ new class extends Component
                                             <button wire:click="unlinkTelegram({{ $u->id }})"
                                                     class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-[11px] cursor-pointer">
                                                 {{ __('cbvh.unlink') }}
+                                            </button>
+                                        @endif
+
+                                        @if($u->id !== auth()->id())
+                                            <button type="button"
+                                                    wire:click="toggleUserActive({{ $u->id }})"
+                                                    class="px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer {{ $u->is_active === false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100' }}">
+                                                {{ $u->is_active === false ? '✅ Activate' : '🚫 Deactivate' }}
                                             </button>
                                         @endif
 

@@ -3,6 +3,10 @@ set -e
 
 echo "🚀 Deploying CBVH Drink System (Production)..."
 
+# Enter brief maintenance mode so active polls don't hit partial compiled views, always restore on exit
+trap 'php artisan up || true' EXIT
+php artisan down --retry=5 || true
+
 # 1. Reset any local changes to tracked files (e.g. seeders) and pull latest code
 git checkout -- database/seeders/DatabaseSeeder.php 2>/dev/null || true
 git pull origin main

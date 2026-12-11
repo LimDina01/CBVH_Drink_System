@@ -106,5 +106,22 @@
     </div>
 
     @livewireScripts
+    <script>
+        document.addEventListener('livewire:init', () => {
+            Livewire.hook('request', ({ fail }) => {
+                fail(({ status, preventDefault }) => {
+                    if ([419, 500, 503].includes(status)) {
+                        preventDefault();
+                        const key = 'cbvh_last_reload';
+                        const last = Number(sessionStorage.getItem(key) || 0);
+                        if (Date.now() - last > 10000) {
+                            sessionStorage.setItem(key, String(Date.now()));
+                            window.location.reload();
+                        }
+                    }
+                });
+            });
+        });
+    </script>
 </body>
 </html>
