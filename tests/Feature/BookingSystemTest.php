@@ -2774,5 +2774,16 @@ class BookingSystemTest extends TestCase
         Livewire::actingAs($demoted)
             ->test('admin.approval-portal')
             ->assertStatus(403);
+
+        // 6. Deactivated barista does not receive Telegram order alerts
+        $inactiveBarista = User::factory()->create([
+            'role' => 'barista',
+            'branch_id' => $hq->id,
+            'telegram_chat_id' => '777666',
+            'is_active' => false,
+        ]);
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true], 200)]);
+        app(\App\Services\TelegramService::class)->notifyBaristaForDrinkOrder($order);
+        Http::assertNotSent(fn ($req) => ($req['chat_id'] ?? null) === '777666');
     }
 }

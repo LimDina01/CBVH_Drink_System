@@ -109,8 +109,10 @@
     <script>
         document.addEventListener('livewire:init', () => {
             Livewire.hook('request', ({ fail }) => {
-                fail(({ status, preventDefault }) => {
-                    if ([419, 500, 503].includes(status)) {
+                fail(({ status, content, preventDefault }) => {
+                    if (content === null || content === undefined) return;
+                    const isStale500 = status === 500 && /Property \[|Public method \[|Unable to find component|Snapshot missing|View \[/i.test(String(content));
+                    if (status === 419 || status === 503 || isStale500) {
                         preventDefault();
                         const key = 'cbvh_last_reload';
                         const last = Number(sessionStorage.getItem(key) || 0);

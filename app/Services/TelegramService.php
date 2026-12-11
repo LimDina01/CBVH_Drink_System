@@ -325,6 +325,7 @@ class TelegramService
 
             // Centralized kitchen: notify all linked baristas (HQ prepares both HQ and Branch orders)
             $baristas = User::where('role', 'barista')
+                ->where('is_active', true)
                 ->whereNotNull('telegram_chat_id')
                 ->get();
 
@@ -425,6 +426,7 @@ class TelegramService
             $order->loadMissing(['user', 'branch', 'room', 'items.drinkItem']);
 
             $baristas = User::where('role', 'barista')
+                ->where('is_active', true)
                 ->whereNotNull('telegram_chat_id')
                 ->get();
 

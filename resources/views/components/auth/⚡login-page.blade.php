@@ -48,8 +48,9 @@ new class extends Component
         }
 
         $throttleKey = 'login:' . strtolower($input) . '|' . request()->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
+        $idThrottleKey = 'login-id:' . strtolower($input);
+        if (RateLimiter::tooManyAttempts($throttleKey, 5) || RateLimiter::tooManyAttempts($idThrottleKey, 10)) {
+            $seconds = max(RateLimiter::availableIn($throttleKey), RateLimiter::availableIn($idThrottleKey));
             $this->errorMessage = "Too many login attempts. Please try again in {$seconds} seconds.";
             return;
         }
@@ -60,6 +61,7 @@ new class extends Component
 
         if (!$user || !Hash::check($this->password, $user->password)) {
             RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($idThrottleKey, 900);
             $this->errorMessage = __('cbvh.invalid_credentials');
             return;
         }
@@ -70,6 +72,7 @@ new class extends Component
         }
 
         RateLimiter::clear($throttleKey);
+        RateLimiter::clear($idThrottleKey);
 
         // Single-Device Lock: If user is ALREADY bound to another Telegram account, reject unauthorized hijacking
         if (!empty($this->telegramInitData) && !empty($user->telegram_chat_id)) {
