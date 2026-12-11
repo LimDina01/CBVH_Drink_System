@@ -65,7 +65,7 @@ new class extends Component
     public array $filterStatuses = ['approved', 'preparing', 'in_delivery', 'completed', 'cancelled'];
     public $filterPeriod = 'this_month'; // 'today', 'this_month', 'last_month', 'all', 'custom'
     public $searchQuery = '';
-    public int $perPage = 15;
+    public int $perPage = 10;
     public $dateFrom;
     public $dateTo;
 
@@ -2171,6 +2171,7 @@ new class extends Component
                     <div class="flex items-center gap-2 text-xs text-[#7C6A60] whitespace-nowrap shrink-0">
                         <span>{{ __('cbvh.show') }}</span>
                         <select wire:model.live="perPage" class="w-auto text-xs py-1 px-2.5 rounded-lg border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1E1715] font-bold text-[#2C211C] dark:text-[#F5EDE7]">
+                            <option value="10">10</option>
                             <option value="15">15</option>
                             <option value="30">30</option>
                             <option value="50">50</option>
@@ -2181,7 +2182,7 @@ new class extends Component
 
                     @if($orders->hasPages())
                         <div class="flex-1 min-w-[260px] [&_p]:mr-4">
-                            {{ $orders->links() }}
+                            {{ $orders->onEachSide(1)->links() }}
                         </div>
                     @endif
                 </div>
@@ -2418,7 +2419,7 @@ new class extends Component
                     <!-- Staff Directory Pagination Footer -->
                     @if($users->hasPages() || $users->total() > 0)
                         <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
-                            {{ $users->links() }}
+                            {{ $users->onEachSide(1)->links() }}
                         </div>
                     @endif
                 </div>
@@ -2625,7 +2626,7 @@ new class extends Component
                 <!-- Pagination Footer -->
                 @if($menuDrinks->hasPages() || $menuDrinks->total() > 0)
                     <div class="p-4 bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] text-xs">
-                        {{ $menuDrinks->links() }}
+                        {{ $menuDrinks->onEachSide(1)->links() }}
                     </div>
                 @endif
             </div>
