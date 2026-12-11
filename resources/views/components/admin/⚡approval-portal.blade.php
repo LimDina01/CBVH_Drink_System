@@ -2182,7 +2182,7 @@ new class extends Component
 
                     @if($orders->hasPages())
                         <div class="flex-1 min-w-[260px] [&_p]:mr-4">
-                            {{ $orders->onEachSide(1)->links() }}
+                            {{ $orders->onEachSide(1)->links('vendor.livewire.cbvh-pagination') }}
                         </div>
                     @endif
                 </div>
@@ -2419,7 +2419,7 @@ new class extends Component
                     <!-- Staff Directory Pagination Footer -->
                     @if($users->hasPages() || $users->total() > 0)
                         <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
-                            {{ $users->onEachSide(1)->links() }}
+                            {{ $users->onEachSide(1)->links('vendor.livewire.cbvh-pagination') }}
                         </div>
                     @endif
                 </div>
@@ -2626,7 +2626,7 @@ new class extends Component
                 <!-- Pagination Footer -->
                 @if($menuDrinks->hasPages() || $menuDrinks->total() > 0)
                     <div class="p-4 bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] text-xs">
-                        {{ $menuDrinks->onEachSide(1)->links() }}
+                        {{ $menuDrinks->onEachSide(1)->links('vendor.livewire.cbvh-pagination') }}
                     </div>
                 @endif
             </div>
