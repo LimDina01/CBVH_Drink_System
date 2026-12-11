@@ -2189,11 +2189,11 @@ new class extends Component
         @endif
 
         @if($activeSection === 'team')
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                <div class="lg:col-span-2 space-y-6">
+            <div class="space-y-5">
+                <!-- Top Row: Create Staff (2/3) + Working Hours Rule (1/3) -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
                     <!-- Create Staff Account Card -->
-                    <div class="bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] p-5 shadow-2xs space-y-3">
+                    <div class="lg:col-span-2 bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] p-5 shadow-2xs space-y-3">
                         <h2 class="font-bold text-sm">➕ {{ __('cbvh.add_staff') }}</h2>
                         <form wire:submit="createStaffAccount" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                             <div>
@@ -2276,138 +2276,156 @@ new class extends Component
                         </form>
                     </div>
 
-                    <!-- Staff Directory -->
-                    <div class="bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] shadow-2xs overflow-hidden">
-                        <div class="px-5 py-4 border-b border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h2 class="font-bold text-sm">👥 {{ __('cbvh.team_title') }}</h2>
-                                <p class="text-xs text-[#7C6A60] mt-0.5">{{ __('cbvh.team_subtitle') }}</p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <input type="text" wire:model.live.debounce.300ms="staffSearch"
-                                       placeholder="🔍 Search name / ID (e.g. A100888)..."
-                                       class="text-xs px-3 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] focus:border-[#9E6B55] focus:outline-hidden w-44 sm:w-56" />
-                                <select wire:model.live="staffPerPage"
-                                        class="text-xs px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] font-semibold text-[#2C211C] dark:text-[#F5EDE7]">
-                                    <option value="10">10 / page</option>
-                                    <option value="25">25 / page</option>
-                                    <option value="50">50 / page</option>
-                                    <option value="100">100 / page</option>
-                                </select>
-                            </div>
+                    <!-- Working Hours Rule Card -->
+                    <div class="bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] p-5 shadow-2xs flex flex-col justify-between space-y-3">
+                        <div class="space-y-2">
+                            <h3 class="font-bold text-sm">⏰ {{ __('cbvh.working_hours_rule') }}</h3>
+                            <p class="text-xs text-[#7C6A60] dark:text-[#BBA79D] leading-relaxed">{{ __('cbvh.working_hours_desc') }}</p>
                         </div>
-
-                        <div class="divide-y divide-[#FAF6F3] dark:divide-[#3D2F29]">
-                            @forelse($users as $u)
-                                <div class="p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                                    <div class="min-w-[180px]">
-                                        <div class="font-bold text-[#2C211C] dark:text-[#F5EDE7] flex items-center space-x-1.5">
-                                            <span>{{ $u->name }}</span>
-                                            @if($u->is_active === false)
-                                                <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[10px] font-bold">Inactive</span>
-                                            @endif
-                                            @if($u->telegram_chat_id)
-                                                <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">{{ __('cbvh.telegram_linked') }}</span>
-                                            @else
-                                                <span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-[10px]">{{ __('cbvh.not_linked') }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="text-[11px] text-[#7C6A60]">
-                                            <span class="font-mono font-semibold text-[#835440] dark:text-[#E8CFC1]">{{ $u->employee_id ?: 'NO ID' }}</span>
-                                            {{ $u->telegram_username ? '• @'.$u->telegram_username : ($u->email ? '• '.$u->email : '') }}
-                                        </div>
-                                        @if($u->position || $u->department)
-                                            <div class="text-[11px] text-[#7C6A60] dark:text-[#BBA79D] mt-0.5">
-                                                {{ collect([$u->position, $u->department])->filter()->implode(' • ') }}
-                                            </div>
-                                        @endif
-                                    </div>
-
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <select wire:change="updateUserRole({{ $u->id }}, $event.target.value)"
-                                                class="px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] bg-[#FAF6F3] font-bold text-xs text-[#2C211C]">
-                                            @foreach([
-                                                'employee' => 'Employee',
-                                                'barista' => 'Barista',
-                                                'admin' => 'Admin',
-                                            ] as $rKey => $rLabel)
-                                                <option value="{{ $rKey }}" @selected($u->role === $rKey)>{{ $rLabel }}</option>
-                                            @endforeach
-                                        </select>
-
-                                        <select wire:change="updateUserBranch({{ $u->id }}, $event.target.value)"
-                                                class="px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] bg-[#FAF6F3] font-semibold text-xs text-[#2C211C]">
-                                            @foreach($branches as $b)
-                                                <option value="{{ $b->id }}" @selected($u->branch_id === $b->id)>{{ $b->code }} {{ $b->is_hq ? '(HQ)' : '' }}</option>
-                                            @endforeach
-                                        </select>
-
-                                        @if($u->telegram_chat_id)
-                                            <button wire:click="sendTestTelegram({{ $u->id }})"
-                                                    class="px-2.5 py-1.5 rounded-xl bg-[#F5EDE7] hover:bg-[#9E6B55] text-[#835440] hover:text-white font-bold text-[11px] transition cursor-pointer">
-                                                {{ __('cbvh.test_ping') }}
-                                            </button>
-                                            <button wire:click="unlinkTelegram({{ $u->id }})"
-                                                    class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-[11px] cursor-pointer">
-                                                {{ __('cbvh.unlink') }}
-                                            </button>
-                                        @endif
-
-                                        @if($u->id !== auth()->id())
-                                            <button type="button"
-                                                    wire:click="toggleUserActive({{ $u->id }})"
-                                                    class="px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer {{ $u->is_active === false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100' }}">
-                                                {{ $u->is_active === false ? '✅ Activate' : '🚫 Deactivate' }}
-                                            </button>
-                                        @endif
-
-                                        <button wire:click="openEditStaffModal({{ $u->id }})"
-                                                title="Edit Staff Details"
-                                                class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-bold text-[11px] transition cursor-pointer flex items-center space-x-1">
-                                            <span>✏️</span>
-                                            <span>Edit</span>
-                                        </button>
-
-                                        <button wire:click="openResetPasswordModal({{ $u->id }})"
-                                                title="{{ __('cbvh.reset_password') }}"
-                                                class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold text-[11px] transition cursor-pointer flex items-center space-x-1">
-                                            <span>🔑</span>
-                                            <span>{{ __('cbvh.reset_password') }}</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            @empty
-                                <div class="p-8 text-center text-xs text-[#7C6A60]">
-                                    No staff accounts match your search.
-                                </div>
-                            @endforelse
-                        </div>
-
-                        <!-- Staff Directory Pagination Footer -->
-                        @if($users->hasPages() || $users->total() > 0)
-                            <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3 text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
-                                <div class="text-[#7C6A60] dark:text-[#BBA79D]">
-                                    Showing <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->firstItem() ?? 0 }}</span>–<span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->lastItem() ?? 0 }}</span> of <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->total() }}</span> staff
-                                </div>
-                                <div class="scale-90 origin-right">
-                                    {{ $users->links() }}
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
-                <!-- Right Column -->
-                <div class="space-y-6">
-                    <div class="bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] p-5 shadow-2xs space-y-3">
-                        <h3 class="font-bold text-sm">⏰ {{ __('cbvh.working_hours_rule') }}</h3>
-                        <p class="text-xs text-[#7C6A60] leading-relaxed">{{ __('cbvh.working_hours_desc') }}</p>
                         <button wire:click="toggleWorkingHoursRule"
                                 class="w-full py-3 px-4 rounded-xl font-bold text-xs transition flex items-center justify-between cursor-pointer {{ $enforceWorkingHours ? 'bg-[#9E6B55] text-white' : 'bg-amber-500 text-white' }}">
                             <span>{{ $enforceWorkingHours ? '🔒 ' . __('cbvh.enforced_hours') : '🧪 ' . __('cbvh.testing_24_7') }}</span>
                             <span class="underline text-[11px]">{{ __('cbvh.switch') }}</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Full-Width Staff Directory Table -->
+                <div class="bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] shadow-2xs overflow-hidden">
+                    <div class="px-5 py-4 border-b border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-bold text-sm">👥 {{ __('cbvh.team_title') }}</h2>
+                            <p class="text-xs text-[#7C6A60] mt-0.5">{{ __('cbvh.team_subtitle') }}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="text" wire:model.live.debounce.300ms="staffSearch"
+                                   placeholder="🔍 Search name / ID / position..."
+                                   class="text-xs px-3 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] text-[#2C211C] dark:text-[#F5EDE7] focus:border-[#9E6B55] focus:outline-hidden w-52 sm:w-64" />
+                            <select wire:model.live="staffPerPage"
+                                    class="text-xs px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] font-semibold text-[#2C211C] dark:text-[#F5EDE7]">
+                                <option value="10">10 / page</option>
+                                <option value="25">25 / page</option>
+                                <option value="50">50 / page</option>
+                                <option value="100">100 / page</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-[#FAF6F3]/80 dark:bg-[#1E1715] border-b border-[#E8DDD6] dark:border-[#3D2F29] text-[10px] font-bold uppercase tracking-wider text-[#7C6A60]">
+                                    <th class="py-2.5 px-4">Staff Member</th>
+                                    <th class="py-2.5 px-3 w-32">Role</th>
+                                    <th class="py-2.5 px-3 w-36">Branch</th>
+                                    <th class="py-2.5 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#FAF6F3] dark:divide-[#3D2F29]">
+                                @forelse($users as $u)
+                                    <tr class="hover:bg-[#FAF6F3]/40 dark:hover:bg-[#1E1715]/40 transition">
+                                        <td class="py-3 px-4 align-middle">
+                                            <div class="font-bold text-[#2C211C] dark:text-[#F5EDE7] flex flex-wrap items-center gap-1.5">
+                                                <span>{{ $u->name }}</span>
+                                                @if($u->is_active === false)
+                                                    <span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-full text-[10px] font-bold">Inactive</span>
+                                                @endif
+                                                @if($u->telegram_chat_id)
+                                                    <span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">{{ __('cbvh.telegram_linked') }}</span>
+                                                @else
+                                                    <span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded-full text-[10px]">{{ __('cbvh.not_linked') }}</span>
+                                                @endif
+                                            </div>
+                                            <div class="text-[11px] text-[#7C6A60] mt-0.5 flex flex-wrap items-center gap-x-1.5">
+                                                <span class="font-mono font-semibold text-[#835440] dark:text-[#E8CFC1]">{{ $u->employee_id ?: 'NO ID' }}</span>
+                                                <span>{{ $u->telegram_username ? '• @'.$u->telegram_username : ($u->email ? '• '.$u->email : '') }}</span>
+                                                @if($u->position || $u->department)
+                                                    <span class="text-[#7C6A60] dark:text-[#BBA79D]">• {{ collect([$u->position, $u->department])->filter()->implode(' / ') }}</span>
+                                                @endif
+                                            </div>
+                                        </td>
+
+                                        <td class="py-3 px-3 align-middle">
+                                            <select wire:change="updateUserRole({{ $u->id }}, $event.target.value)"
+                                                    class="w-full px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] font-bold text-xs text-[#2C211C] dark:text-[#F5EDE7] cursor-pointer">
+                                                @foreach([
+                                                    'employee' => 'Employee',
+                                                    'barista' => 'Barista',
+                                                    'admin' => 'Admin',
+                                                ] as $rKey => $rLabel)
+                                                    <option value="{{ $rKey }}" @selected($u->role === $rKey)>{{ $rLabel }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+
+                                        <td class="py-3 px-3 align-middle">
+                                            <select wire:change="updateUserBranch({{ $u->id }}, $event.target.value)"
+                                                    class="w-full px-2.5 py-1.5 rounded-xl border border-[#E8DDD6] dark:border-[#3D2F29] bg-[#FAF6F3] dark:bg-[#1A1412] font-semibold text-xs text-[#2C211C] dark:text-[#F5EDE7] cursor-pointer">
+                                                @foreach($branches as $b)
+                                                    <option value="{{ $b->id }}" @selected($u->branch_id === $b->id)>{{ $b->code }} {{ $b->is_hq ? '(HQ)' : '' }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+
+                                        <td class="py-3 px-4 align-middle text-right">
+                                            <div class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                                @if($u->telegram_chat_id)
+                                                    <button wire:click="sendTestTelegram({{ $u->id }})"
+                                                            class="px-2.5 py-1.5 rounded-xl bg-[#F5EDE7] hover:bg-[#9E6B55] text-[#835440] hover:text-white font-bold text-[11px] transition cursor-pointer">
+                                                        {{ __('cbvh.test_ping') }}
+                                                    </button>
+                                                    <button wire:click="unlinkTelegram({{ $u->id }})"
+                                                            class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] cursor-pointer transition">
+                                                        {{ __('cbvh.unlink') }}
+                                                    </button>
+                                                @endif
+
+                                                @if($u->id !== auth()->id())
+                                                    <button type="button"
+                                                            wire:click="toggleUserActive({{ $u->id }})"
+                                                            class="px-2.5 py-1.5 rounded-xl font-bold text-[11px] transition cursor-pointer {{ $u->is_active === false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100' }}">
+                                                        {{ $u->is_active === false ? '✅ Activate' : '🚫 Deactivate' }}
+                                                    </button>
+                                                @endif
+
+                                                <button wire:click="openEditStaffModal({{ $u->id }})"
+                                                        title="Edit Staff Details"
+                                                        class="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1">
+                                                    <span>✏️</span>
+                                                    <span>Edit</span>
+                                                </button>
+
+                                                <button wire:click="openResetPasswordModal({{ $u->id }})"
+                                                        title="{{ __('cbvh.reset_password') }}"
+                                                        class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1">
+                                                    <span>🔑</span>
+                                                    <span>{{ __('cbvh.reset_password') }}</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="p-8 text-center text-xs text-[#7C6A60]">
+                                            No staff accounts match your search.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Staff Directory Pagination Footer -->
+                    @if($users->hasPages() || $users->total() > 0)
+                        <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3 text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
+                            <div class="text-[#7C6A60] dark:text-[#BBA79D]">
+                                Showing <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->firstItem() ?? 0 }}</span>–<span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->lastItem() ?? 0 }}</span> of <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->total() }}</span> staff
+                            </div>
+                            <div class="scale-90 origin-right">
+                                {{ $users->links() }}
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         @endif
