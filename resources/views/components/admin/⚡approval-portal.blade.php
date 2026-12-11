@@ -2417,13 +2417,8 @@ new class extends Component
 
                     <!-- Staff Directory Pagination Footer -->
                     @if($users->hasPages() || $users->total() > 0)
-                        <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3 text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
-                            <div class="text-[#7C6A60] dark:text-[#BBA79D]">
-                                Showing <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->firstItem() ?? 0 }}</span>–<span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->lastItem() ?? 0 }}</span> of <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $users->total() }}</span> staff
-                            </div>
-                            <div class="scale-90 origin-right">
-                                {{ $users->links() }}
-                            </div>
+                        <div class="p-4 border-t border-[#E8DDD6] dark:border-[#3D2F29] text-xs bg-[#FAF6F3]/50 dark:bg-[#1E1715]/50">
+                            {{ $users->links() }}
                         </div>
                     @endif
                 </div>
@@ -2629,13 +2624,8 @@ new class extends Component
 
                 <!-- Pagination Footer -->
                 @if($menuDrinks->hasPages() || $menuDrinks->total() > 0)
-                    <div class="p-4 bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <div class="text-[#7C6A60] dark:text-[#BBA79D]">
-                            Showing <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $menuDrinks->firstItem() ?? 0 }}</span>–<span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $menuDrinks->lastItem() ?? 0 }}</span> of <span class="font-bold text-[#2C211C] dark:text-[#F5EDE7]">{{ $menuDrinks->total() }}</span> drinks
-                        </div>
-                        <div class="scale-90 origin-right">
-                            {{ $menuDrinks->links() }}
-                        </div>
+                    <div class="p-4 bg-white dark:bg-[#241C19] rounded-2xl border border-[#E8DDD6] dark:border-[#3D2F29] text-xs">
+                        {{ $menuDrinks->links() }}
                     </div>
                 @endif
             </div>
